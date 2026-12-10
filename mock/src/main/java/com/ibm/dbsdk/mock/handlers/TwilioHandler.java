@@ -14,7 +14,7 @@ import com.ibm.dbsdk.mock.Json;
 import com.ibm.dbsdk.mock.MockState;
 
 /**
- * Emulates the Twilio Messages API used by {@code twilio_sendsms}: {@code POST /2010-04-01/Accounts/{AccountSid}/Messages.json} with a form-encoded {@code To}, {@code From} and {@code Body},
+ * Emulates the Twilio Messages API used by {@code twilio_sendsms_v1}: {@code POST /2010-04-01/Accounts/{AccountSid}/Messages.json} with a form-encoded {@code To}, {@code From} and {@code Body},
  * authenticated with HTTP Basic {@code AccountSid:AuthToken}.
  */
 public final class TwilioHandler extends ServiceHandler {

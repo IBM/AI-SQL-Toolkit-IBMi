@@ -1,6 +1,27 @@
 ---
-title: Examples 
+title: Examples
 Description: Examples
 sidebar:
     order: 3
 ---
+
+### Set Twilio credentials for the current user profile
+```sql
+call aisqltkt.twilio_setsidforme('ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
+call aisqltkt.twilio_setauthtokenforme('your_auth_token');
+call aisqltkt.twilio_setnumberforme('+15551234567');
+```
+
+### Send an SMS message
+```sql
+values aisqltkt.twilio_sendsms_v1('+15559876543', 'Hello from IBM i!');
+```
+
+### Send an SMS specifying a different sender number
+```sql
+values aisqltkt.twilio_sendsms_v1(
+    to_cell_number => '+15559876543',
+    msg            => 'Hello from IBM i!',
+    twilio_number  => '+15551112222'
+);
+```

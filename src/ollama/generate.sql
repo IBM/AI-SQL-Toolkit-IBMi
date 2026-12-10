@@ -1,21 +1,21 @@
 
 -- ## Ollama main functionality
 
--- #### **Function:** `ollama_generate`
+-- #### **Function:** `ollama_generate_v1`
 
 -- **Description:** Uses ollama to generate a reply to the given prompt
--- 
+--
 -- **Input parameters:**
 -- - `PROMPT` (required): The input prompt for the LLM.
 -- - `model_id` (optional): The ollama identifier of the model to use for generation.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `clob(2G) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - The generated reply.
 
-create or replace function aisqltkt.ollama_generate(prompt varchar(1000) ccsid 1208, model_id varchar(1000) ccsid 1208 default NULL) 
+create or replace function aisqltkt.ollama_generate_v1(prompt varchar(1000) ccsid 1208, model_id varchar(1000) ccsid 1208 default NULL)
   RETURNS clob(2G) ccsid 1208
   modifies sql data
   not deterministic

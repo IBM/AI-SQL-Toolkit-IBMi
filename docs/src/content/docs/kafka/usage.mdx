@@ -14,7 +14,7 @@ Hello, Kafka is great, eh?
 <LinkButton href="../requisites">Set up requisite software</LinkButton></Aside>
 ----
 ## Kafka main functionality
-#### **Function:** `kafka_publish`
+#### **Function:** `kafka_publish_v1`
 
 **Description:** publishes a message to the kafka topic
 
@@ -34,7 +34,7 @@ Hello, Kafka is great, eh?
 **Description:** sets the Kafka broker to be used for this job
 **Input parameters:**
 - `HOSTNAME` (required): The broker hostname or IP address.
-### procedure: `kafka_setbrokerforjob`
+### procedure: `kafka_setbrokerforme`
 **Description:** sets the Kafka broker to be used persistently for the current user profile.
 **Input parameters:**
 - `HOSTNAME` (required): The broker hostname or IP address.
@@ -58,7 +58,7 @@ Hello, Kafka is great, eh?
 **Description:** sets the Kafka protocol to be used for this job
 **Input parameters:**
 - `PROTOCOL` (required): `http` or `https`.
-### procedure: `kafka_setprotocolforjob`
+### procedure: `kafka_setprotocolforme`
 **Description:** sets the Kafka protocol to be used persistently for this user profile.
 **Input parameters:**
 - `PROTOCOL` (required): `http` or `https`.

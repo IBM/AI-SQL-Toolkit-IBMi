@@ -18,11 +18,11 @@ call aisqltkt.slack_setwebhookforme('<your-slack-webhook-url>');
 
 ### Send a Slack message (using the webhook set for the current user profile)
 ```sql
-values(aisqltkt.slack_sendmessage('IBM i rules'));
+values(aisqltkt.slack_sendmessage_v1('IBM i rules'));
 ```
 ### Send a Slack message (using a specific webhook)
 ```sql
 values(
-    aisqltkt.slack_sendmessage( MSG =>'IBM i rules',
-                               WEBHOOK => '<your-slack-webhook-url>'));
+    aisqltkt.slack_sendmessage_v1( MSG =>'IBM i rules',
+                                   WEBHOOK => '<your-slack-webhook-url>'));
 ```

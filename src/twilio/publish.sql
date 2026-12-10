@@ -1,22 +1,22 @@
 -- ## Twilio SMS main functionality
 -- 
--- #### **Function:** `twilio_sendsms`
--- 
+-- #### **Function:** `twilio_sendsms_v1`
+--
 -- **Description:** Use Twilio to send an SMS message
 -- through the Twilio API at the base URL returned by `twilio_getbaseurl` (by default
 -- `https://api.twilio.com`).
--- 
+--
 -- **Input parameters:**
 -- - `TO_CELL_NUMBER` (required): The destination cell phone number.
 -- - `MSG` (required): The SMS message body.
 -- - `TWILIO_NUMBER` (optional): The message to publish.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `varchar(32000) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - Response message from API call
-create or replace function aisqltkt.twilio_sendsms(to_cell_number varchar(100) ccsid 1208 default NULL, msg varchar(110) ccsid 1208 default NULL, twilio_number varchar(100) ccsid 1208 default NULL)
+create or replace function aisqltkt.twilio_sendsms_v1(to_cell_number varchar(100) ccsid 1208 default NULL, msg varchar(110) ccsid 1208 default NULL, twilio_number varchar(100) ccsid 1208 default NULL)
   RETURNS varchar(32000) ccsid 1208
   modifies sql data
   not deterministic

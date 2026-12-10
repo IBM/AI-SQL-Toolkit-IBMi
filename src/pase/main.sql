@@ -1,19 +1,19 @@
 -- ## PASE main functions
 -- 
--- #### **Function:** `pase_call`
--- 
+-- #### **Function:** `pase_call_v1`
+--
 -- **Description:** Calls a PASE program
--- 
+--
 -- **Input parameters:**
 -- - `FULLCMD` (required): The PASE command to run.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - Result set with the following columns:
 --    - `output`: A line of output from the PASE command's standard output stream.
--- 
+--
 -- **Return value:**
 -- - The PASE command's standard output stream. The command's standard error stream is ignored.
-create or replace function aisqltkt.pase_call(fullcmd varchar(1000) ccsid 1208) 
+create or replace function aisqltkt.pase_call_v1(fullcmd varchar(1000) ccsid 1208)
   RETURNS TABLE(output VARCHAR(32000) ccsid 1208 )
   modifies sql data
   not deterministic

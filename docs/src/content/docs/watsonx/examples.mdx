@@ -18,7 +18,7 @@ call aisqltkt.wx_setprojectidforjob('y');
 values aisqltkt.wx_ShouldGetNewToken();
 
 -- Should return Y
-values aisqltkt.wx_authenticate();
+values aisqltkt.wx_authenticate_v1();
 
 -- Should return N
 values aisqltkt.wx_ShouldGetNewToken();
@@ -27,16 +27,16 @@ values aisqltkt.wx_ShouldGetNewToken();
 ### Generate
 
 ```sql
-values aisqltkt.wx_generate('Hello world');
-values aisqltkt.wx_generate('Hello world', model_id => 'ibm/granite-3-8b-instruct');
+values aisqltkt.wx_generate_v1('Hello world');
+values aisqltkt.wx_generate_v1('Hello world', model_id => 'ibm/granite-3-8b-instruct');
 ```
 
-* `model_id` corresponds to the model list returned by `aisqltkt.GetModels()`.
-* `watsonx_generate()` has a `parameters` parameter that can be used to control the generation, typically used by advanced users.
+* `model_id` corresponds to the model list returned by `aisqltkt.wx_getmodels_v1()`.
+* `wx_generate_v1()` has a `parameters` parameter that can be used to control the generation, typically used by advanced users.
 
 ```sql
-values aisqltkt.wx_parameters(temperature => 0.5, time_limit => 1000);
-values aisqltkt.wx_generate('Hello world', parameters => aisqltkt.parameters(temperature => 0.5, time_limit => 1000));
+values aisqltkt.parameters(temperature => 0.5, time_limit => 1000);
+values aisqltkt.wx_generate_v1('Hello world', parameters => aisqltkt.parameters(temperature => 0.5, time_limit => 1000));
 ```
 
 ### Infer
@@ -48,7 +48,7 @@ Coming soon.
 Authorisation is not required to get the list of models.
 
 ```sql
-call aisqltkt.wx_GetModels();
+call aisqltkt.wx_GetModels_v1();
 ```
 
 ## Installation

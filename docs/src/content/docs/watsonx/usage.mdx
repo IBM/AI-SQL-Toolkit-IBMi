@@ -11,7 +11,7 @@ import { Aside, LinkButton } from '@astrojs/starlight/components';
 ### Usage note regarding model gateway
 IBM Cloud data platform now has a model gateway which should be generally preferred over the classic watsonx.ai approach enabled here.
 For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/analyze-data/fm-model-gateway-overview.html?context=wx&audience=wdp&locale=en
-#### **Function:** `watsonx_generate`
+#### **Function:** `wx_generate_v1`
 **Description:** calls a large language model in [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to generate a response based on the input message.
 **Input parameters:**
 - `TEXT` (required): The prompt text for the LLM.
@@ -26,9 +26,9 @@ For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/ana
 ----
 ## Model list 
 
-#### **Function:** `watsonx_getmodels`
+#### **Function:** `wx_getmodels_v1`
 
-**Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API. 
+**Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API.
 
 <Aside type="note">No authentication is needed for this function. </Aside>
 **Input parameters:**
@@ -48,7 +48,7 @@ For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/ana
 ----
 ## Authorization functions
 
-#### **Function:** `watsonx_authenticate`
+#### **Function:** `wx_authenticate_v1`
 **Description:** authenticates to the watsonx service and acquires an access token.
 The token is requested from the IAM base URL returned by `wx_GetIamBaseUrl` (by default
 `https://iam.cloud.ibm.com`).
@@ -71,7 +71,7 @@ that is set: the function argument, then the job setting (`...ForJob`), then the
 setting (`...ForMe`), then the default.
 #### **Function:** `wx_GetIamBaseUrl`
 
-**Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate` calls
+**Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate_v1` calls
 to get an access token.
 
 **Input parameters:**
@@ -99,8 +99,8 @@ to get an access token.
   profile setting, so the default applies.
 #### **Function:** `wx_GetMlBaseUrl`
 
-**Description:** Gets the base URL of the watsonx.ai service, which `wx_generate` and
-`wx_getmodels` call. The `/ml/v1/...` path is added to it.
+**Description:** Gets the base URL of the watsonx.ai service, which `wx_generate_v1` and
+`wx_getmodels_v1` call. The `/ml/v1/...` path is added to it.
 
 **Input parameters:**
 - `BASEURL` (optional): A base URL to return instead of the configured one.

@@ -3,7 +3,7 @@
 -- IBM Cloud data platform now has a model gateway which should be generally preferred over the classic watsonx.ai approach enabled here.
 -- For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/analyze-data/fm-model-gateway-overview.html?context=wx&audience=wdp&locale=en
 
--- #### **Function:** `watsonx_generate`
+-- #### **Function:** `watsonx_generate_v1`
 
 -- **Description:** calls a large language model in [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to generate a response based on the input message.
 
@@ -11,13 +11,13 @@
 -- - `TEXT` (required): The prompt text for the LLM.
 -- - `MODEL_ID` (optional): The watsonx model ID to use (default: `meta-llama/llama-2-13b-chat`).
 -- - `PARAMETERS` (optional): Extra parameters to the watsonx generation APIs.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `varchar(10000) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - The generated text
-create or replace function aisqltkt.wx_generate(
+create or replace function aisqltkt.wx_generate_v1(
   text varchar(1000) ccsid 1208,
   model_id varchar(128) ccsid 1208 default 'meta-llama/llama-2-13b-chat',
   parameters varchar(1000) ccsid 1208 default null

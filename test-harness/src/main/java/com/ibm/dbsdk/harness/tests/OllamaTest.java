@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-/** {@code ollama_generate} and the Ollama configuration functions. */
+/** {@code ollama_generate_v1} and the Ollama configuration functions. */
 @DisplayName("Ollama")
 @Tag("ollama")
 final class OllamaTest extends ToolkitTest {
@@ -49,7 +49,7 @@ final class OllamaTest extends ToolkitTest {
     }
 
     private String generate(final String _prompt) throws SQLException {
-        return clobValue("aisqltkt.ollama_generate(" + STR + ")", _prompt);
+        return clobValue("aisqltkt.ollama_generate_v1(" + STR + ")", _prompt);
     }
 
     /**
@@ -110,7 +110,7 @@ final class OllamaTest extends ToolkitTest {
     @Test
     @DisplayName("generate uses the model_id argument when given")
     void generateWithExplicitModel() throws Exception {
-        final String reply = clobValue("aisqltkt.ollama_generate(" + STR + ", model_id => " + STR + ")", "Hello", "llama3:latest");
+        final String reply = clobValue("aisqltkt.ollama_generate_v1(" + STR + ", model_id => " + STR + ")", "Hello", "llama3:latest");
         assertEquals("Mock ollama response from llama3:latest: Hello", reply);
         assertEquals("llama3:latest", lastRequestJson("ollama").path("model").asText());
     }

@@ -17,7 +17,7 @@ import com.ibm.dbsdk.mock.MockState;
 import com.ibm.dbsdk.mock.TextGen;
 
 /**
- * Emulates the Ollama native API used by {@code ollama_generate}:
+ * Emulates the Ollama native API used by {@code ollama_generate_v1}:
  * <ul>
  * <li>{@code POST /api/generate} (streaming and non-streaming)</li>
  * <li>{@code GET  /api/tags}</li>
