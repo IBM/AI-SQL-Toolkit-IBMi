@@ -50,7 +50,7 @@ Change `dbsdk_v1` to `aisqltkt` in:
 
 - SQL, views and routines that call the toolkit, including embedded SQL in RPG and COBOL sources, then recompile them
 - CL programs and job descriptions that add the library to the library list (`ADDLIBLE`)
-- `CALL PGM(DBSDK_V1/CFGMENU)` becomes `CALL PGM(AISQLTKT/CFGMENU)` (the `CFG*` admin programs are built into the new schema by `src/admin/build.sh`)
+- `CALL PGM(DBSDK_V1/CFGMENU)` becomes `CALL PGM(AISQLTKT/CFGMENU)` (the `CFG*` admin programs are built into the new schema by `src/admin/Makefile`)
 
 Other users and programs need authority to the new schema. `GRANT`s made on `DBSDK_V1` do not carry over.
 

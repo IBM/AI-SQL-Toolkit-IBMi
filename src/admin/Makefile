@@ -47,8 +47,10 @@ NC      := \033[0m
 BASE_DIR := $(shell pwd)
 
 # Target library
-TARGET_LIB := AISQLTKT
-SOURCE_LIB := JWOEHR
+TARGET_LIB ?= AISQLTKT
+# Library holding the QDDSSRC source file the display file sources are copied into. Defaults to the
+# target library; override with e.g. "make SOURCE_LIB=MYLIB".
+SOURCE_LIB ?= $(TARGET_LIB)
 
 # SQL procedure files
 SQL_PROCEDURES := \
@@ -84,7 +86,7 @@ RPGLE_PROGRAMS := \
 	CFGMENU
 
 # Phony targets
-.PHONY: all sql dspf rpgle clean help header summary
+.PHONY: all sql dspf rpgle clean help header summary srcpf
 
 # Default target
 all: header sql dspf rpgle summary
@@ -163,7 +165,12 @@ dspf:
 	@$(MAKE) --no-print-directory $(addprefix dspf/,$(DISPLAY_FILES))
 	@printf "\n"
 
-dspf/%:
+# Create the QDDSSRC source file if it does not exist yet
+srcpf:
+	@cl "QSYS/CHKOBJ OBJ($(SOURCE_LIB)/QDDSSRC) OBJTYPE(*FILE)" $(REDIRECT) || \
+		cl "QSYS/CRTSRCPF FILE($(SOURCE_LIB)/QDDSSRC) RCDLEN(112)" $(REDIRECT)
+
+dspf/%: srcpf
 	@printf "$(YELLOW)>>> Compiling $*...$(NC)\n"
 	@if cl "QSYS/CPYFRMSTMF FROMSTMF('$(BASE_DIR)/dspf/$*.dspf') TOMBR('/QSYS.LIB/$(SOURCE_LIB).LIB/QDDSSRC.FILE/$*.MBR') MBROPT(*REPLACE)" $(REDIRECT); then \
 		if cl "QSYS/CRTDSPF FILE($(TARGET_LIB)/$*) SRCFILE($(SOURCE_LIB)/QDDSSRC) SRCMBR($*) GENLVL(30)" $(REDIRECT); then \
