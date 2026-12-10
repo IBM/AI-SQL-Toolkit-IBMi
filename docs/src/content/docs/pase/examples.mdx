@@ -8,9 +8,9 @@ sidebar:
 
 ### Call a PASE program
 ```sql
-values(aisqltkt.pase_call('ls -b'));
+SELECT * FROM TABLE(aisqltkt.pase_call_v1('ls -b'));
 ```
 
 ```sql
-values(aisqltkt.pase_call('cd /opt/myapp && node index'));
+SELECT * FROM TABLE(aisqltkt.pase_call_v1('cd /opt/myapp && node index'));
 ```

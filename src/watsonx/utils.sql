@@ -11,7 +11,7 @@
 
 -- #### **Function:** `wx_GetIamBaseUrl`
 --
--- **Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate` calls
+-- **Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate_v1` calls
 -- to get an access token.
 --
 -- **Input parameters:**
@@ -78,8 +78,8 @@ end;
 
 -- #### **Function:** `wx_GetMlBaseUrl`
 --
--- **Description:** Gets the base URL of the watsonx.ai service, which `wx_generate` and
--- `wx_getmodels` call. The `/ml/v1/...` path is added to it.
+-- **Description:** Gets the base URL of the watsonx.ai service, which `wx_generate_v1` and
+-- `wx_getmodels_v1` call. The `/ml/v1/...` path is added to it.
 --
 -- **Input parameters:**
 -- - `BASEURL` (optional): A base URL to return instead of the configured one.

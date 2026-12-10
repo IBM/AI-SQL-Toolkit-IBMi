@@ -1,17 +1,17 @@
 -- ## Model list 
 --
--- #### **Function:** `watsonx_getmodels`
+-- #### **Function:** `watsonx_getmodels_v1`
 --
--- **Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API. 
--- 
+-- **Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API.
+--
 -- <Aside type="note">No authentication is needed for this function. </Aside>
 
 -- **Input parameters:**
 -- - `TEXT` (required): The prompt text for the LLM.
 -- - `MODEL_ID` (optional): The watsonx model ID to use (default: `meta-llama/llama-2-13b-chat`).
 -- - `PARAMETERS` (optional): Extra parameters to the watsonx generation APIs.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - Result set with the following columns:
 --    - `model_id`: The model ID.
 --    - `label`: The model label.
@@ -21,7 +21,7 @@
 -- **Return value:**
 -- - The list of available models
 
-create or replace procedure aisqltkt.wx_getmodels()
+create or replace procedure aisqltkt.wx_getmodels_v1()
   DYNAMIC RESULT SETS 1
   program type sub
   set option usrprf = *user, dynusrprf = *user, commit = *none

@@ -21,8 +21,8 @@ import com.ibm.dbsdk.mock.MockState;
 import com.ibm.dbsdk.mock.TextGen;
 
 /**
- * Emulates OpenAI-compatible endpoints under any base path (e.g. {@code /v1}, {@code /v1beta/openai}), as used by {@code openai_compatible_generate}, {@code openai_compatible_generate_json} and
- * {@code openai_compatible_chat_generate}:
+ * Emulates OpenAI-compatible endpoints under any base path (e.g. {@code /v1}, {@code /v1beta/openai}), as used by {@code openai_compatible_generate_v1}, {@code openai_compatible_generate_json_v1} and
+ * {@code openai_compatible_chat_generate_v1}:
  * <ul>
  * <li>{@code POST {base}/completions} (legacy text completions)</li>
  * <li>{@code POST {base}/chat/completions}</li>
@@ -431,7 +431,7 @@ public final class OpenAiHandler extends ServiceHandler {
         } else if (path.endsWith("/chat/completions")) {
             chat(_call);
         } else if (isGemini()) {
-            error(_call, 404, "The legacy /completions endpoint is not supported by this server. Use /chat/completions (aisqltkt.openai_compatible_chat_generate).", "not_found", null, null);
+            error(_call, 404, "The legacy /completions endpoint is not supported by this server. Use /chat/completions (aisqltkt.openai_compatible_chat_generate_v1).", "not_found", null, null);
         } else {
             completions(_call);
         }

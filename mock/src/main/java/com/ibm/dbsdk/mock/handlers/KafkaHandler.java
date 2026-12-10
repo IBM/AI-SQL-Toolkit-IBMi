@@ -14,7 +14,7 @@ import com.ibm.dbsdk.mock.Json;
 import com.ibm.dbsdk.mock.MockState;
 
 /**
- * Emulates the Confluent Kafka REST Proxy (v2) produce API used by {@code kafka_publish}:
+ * Emulates the Confluent Kafka REST Proxy (v2) produce API used by {@code kafka_publish_v1}:
  * <ul>
  * <li>{@code POST /topics/{topic}} with {@code {"records":[{"key":..,"value":..}]}}</li>
  * <li>{@code GET  /topics} and {@code GET /topics/{topic}}</li>

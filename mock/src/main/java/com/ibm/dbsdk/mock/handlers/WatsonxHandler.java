@@ -15,7 +15,7 @@ import com.ibm.dbsdk.mock.MockState;
 import com.ibm.dbsdk.mock.TextGen;
 
 /**
- * Emulates the IBM Cloud / watsonx.ai endpoints used by {@code wx_authenticate}, {@code wx_generate} and {@code wx_getmodels}:
+ * Emulates the IBM Cloud / watsonx.ai endpoints used by {@code wx_authenticate_v1}, {@code wx_generate_v1} and {@code wx_getmodels_v1}:
  * <ul>
  * <li>{@code POST /identity/token} (iam.cloud.ibm.com)</li>
  * <li>{@code POST /ml/v1/text/generation?version=...} ({region}.ml.cloud.ibm.com)</li>

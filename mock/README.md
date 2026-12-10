@@ -66,22 +66,22 @@ exercise failed authentication with a key like `-BAD`.
 
 | Toolkit function(s) | Mock endpoint | Notes |
 | --- | --- | --- |
-| `wx_authenticate` | `POST /identity/token` | IBM Cloud IAM API-key grant. Returns an `access_token` and `expires_in`. |
-| `wx_generate` | `POST /ml/v1/text/generation?version=…` | Requires a token issued by the mock, `version`, `model_id`, `input` and `project_id`. Honours `parameters.max_new_tokens`. |
-| `wx_getmodels` | `GET /ml/v1/foundation_model_specs` | No authentication |
-| `ollama_generate` | `POST /api/generate` | Streaming (NDJSON) and non-streaming. Also `GET /api/tags`. |
-| `openai_compatible_generate`, `openai_compatible_generate_json` | `POST {basepath}/completions` | Works under any base path. Validates `temperature`, `top_p`, `n`, penalties and `max_tokens`, and honours `n`, `max_tokens`, `stop`, `echo` and `stream`. |
-| `openai_compatible_chat_generate` | `POST {basepath}/chat/completions` | Validates `messages`. In `gemini` flavor, unknown fields are rejected. |
-| `kafka_publish` | `POST /topics/{topic}` | Kafka REST Proxy v2. Records are stored and visible at `GET /mock/kafka`. |
-| `slack_sendmessage` | `POST /services/{T}/{B}/{X}` | Plain-text `ok`, `no_text` or `invalid_payload`, like Slack |
-| `twilio_sendsms` | `POST /2010-04-01/Accounts/{sid}/Messages.json` | Basic auth must use the account SID. Validates `To`, `From` and `Body`. |
+| `wx_authenticate_v1` | `POST /identity/token` | IBM Cloud IAM API-key grant. Returns an `access_token` and `expires_in`. |
+| `wx_generate_v1` | `POST /ml/v1/text/generation?version=…` | Requires a token issued by the mock, `version`, `model_id`, `input` and `project_id`. Honours `parameters.max_new_tokens`. |
+| `wx_getmodels_v1` | `GET /ml/v1/foundation_model_specs` | No authentication |
+| `ollama_generate_v1` | `POST /api/generate` | Streaming (NDJSON) and non-streaming. Also `GET /api/tags`. |
+| `openai_compatible_generate_v1`, `openai_compatible_generate_json_v1` | `POST {basepath}/completions` | Works under any base path. Validates `temperature`, `top_p`, `n`, penalties and `max_tokens`, and honours `n`, `max_tokens`, `stop`, `echo` and `stream`. |
+| `openai_compatible_chat_generate_v1` | `POST {basepath}/chat/completions` | Validates `messages`. In `gemini` flavor, unknown fields are rejected. |
+| `kafka_publish_v1` | `POST /topics/{topic}` | Kafka REST Proxy v2. Records are stored and visible at `GET /mock/kafka`. |
+| `slack_sendmessage_v1` | `POST /services/{T}/{B}/{X}` | Plain-text `ok`, `no_text` or `invalid_payload`, like Slack |
+| `twilio_sendsms_v1` | `POST /2010-04-01/Accounts/{sid}/Messages.json` | Basic auth must use the account SID. Validates `To`, `From` and `Body`. |
 
 Generated text is deterministic so you can assert on it:
 `Mock <provider> response from <model>: <prompt>`, for example
 `Mock ollama response from granite3.2:8b: Why is the sky blue?`.
 
 The mock does **not** cover:
-- `pase_call`, which runs locally through XMLSERVICE.
+- `pase_call_v1`, which runs locally through XMLSERVICE.
 - The `conf_*` and `*_set…forjob` / `*_set…forme` procedures. These only touch Db2, but they are
   exercised indirectly because the generate/publish functions read their settings.
 
@@ -102,8 +102,8 @@ Directives are read from the prompt (LLMs), the record value or key (Kafka), the
 (Slack), the `Body` (Twilio) and the API key (watsonx IAM).
 
 ```sql
-values aisqltkt.ollama_generate('hi [[mock:status=500]]');        -- SQLSTATE 38002
-values aisqltkt.openai_compatible_generate('[[mock:reply={"ok":true}]]');
+values aisqltkt.ollama_generate_v1('hi [[mock:status=500]]');        -- SQLSTATE 38002
+values aisqltkt.openai_compatible_generate_v1('[[mock:reply={"ok":true}]]');
 ```
 
 ## Inspecting traffic
@@ -122,14 +122,14 @@ Service names used for filtering are `watsonx`, `ollama`, `openai`, `kafka`, `sl
 
 ## watsonx and Twilio
 
-By default the watsonx functions and `twilio_sendsms` call the real services:
+By default the watsonx functions and `twilio_sendsms_v1` call the real services:
 `https://iam.cloud.ibm.com`, `https://<region>.ml.cloud.ibm.com` and `https://api.twilio.com`.
 Point them at the mock by setting their base URLs, either for the job or for your user profile:
 
 ```sql
-call aisqltkt.wx_SetIamBaseUrlForJob('http://MOCKHOST:8888');   -- wx_authenticate
-call aisqltkt.wx_SetMlBaseUrlForJob('http://MOCKHOST:8888');    -- wx_generate, wx_getmodels
-call aisqltkt.twilio_setbaseurlforjob('http://MOCKHOST:8888');  -- twilio_sendsms
+call aisqltkt.wx_SetIamBaseUrlForJob('http://MOCKHOST:8888');   -- wx_authenticate_v1
+call aisqltkt.wx_SetMlBaseUrlForJob('http://MOCKHOST:8888');    -- wx_generate_v1, wx_getmodels_v1
+call aisqltkt.twilio_setbaseurlforjob('http://MOCKHOST:8888');  -- twilio_sendsms_v1
 
 -- or, persisted in AISQLTKT.CONF:
 call aisqltkt.wx_SetIamBaseUrlForMe('http://MOCKHOST:8888');
@@ -158,7 +158,7 @@ redirect the hosts instead:
    ```
    Remove the entry with `QSYS/RMVTCPHTE` when you are done.
 
-`wx_generate` needs a `version` query parameter, just like the real API. `aisqltkt.GetUrl` only
+`wx_generate_v1` needs a `version` query parameter, just like the real API. `aisqltkt.GetUrl` only
 adds it when the `aisqltkt.wx_apiVersion` global variable is set, so run
 `set aisqltkt.wx_apiVersion = '2023-07-07';` first. The variable defaults to NULL.
 

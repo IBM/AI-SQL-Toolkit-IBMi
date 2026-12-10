@@ -16,7 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.ibm.dbsdk.harness.HarnessConfig;
 import com.ibm.dbsdk.harness.MockClient;
 
-/** {@code kafka_publish} (Kafka REST Proxy) and the Kafka configuration functions. */
+/** {@code kafka_publish_v1} (Kafka REST Proxy) and the Kafka configuration functions. */
 @DisplayName("Kafka")
 @Tag("kafka")
 final class KafkaTest extends ToolkitTest {
@@ -78,7 +78,7 @@ final class KafkaTest extends ToolkitTest {
     }
 
     private String publish(final String _message, final String _key) throws SQLException {
-        return value("aisqltkt.kafka_publish(msgdata => " + STR + ", key => " + STR + ")", _message, _key);
+        return value("aisqltkt.kafka_publish_v1(msgdata => " + STR + ", key => " + STR + ")", _message, _key);
     }
 
     /**
@@ -123,7 +123,7 @@ final class KafkaTest extends ToolkitTest {
     @DisplayName("publish uses the topic argument when given")
     void publishToExplicitTopic() throws Exception {
         final String topic = unique("harness-audit");
-        assertNull(value("aisqltkt.kafka_publish(" + STR + ", " + STR + ", " + STR + ")", "user logged in", topic, "u1"));
+        assertNull(value("aisqltkt.kafka_publish_v1(" + STR + ", " + STR + ", " + STR + ")", "user logged in", topic, "u1"));
         assertEquals("user logged in", lastStoredRecord(topic).path("value").asText());
     }
 
@@ -137,7 +137,7 @@ final class KafkaTest extends ToolkitTest {
     @DisplayName("publish without a key stores a record with a null key")
     void publishWithoutKey() throws Exception {
         final String topic = unique("harness-nokey");
-        assertNull(value("aisqltkt.kafka_publish(msgdata => " + STR + ", topic => " + STR + ")", "no key here", topic));
+        assertNull(value("aisqltkt.kafka_publish_v1(msgdata => " + STR + ", topic => " + STR + ")", "no key here", topic));
         final JsonNode record = lastStoredRecord(topic);
         assertTrue(record.path("key").isNull() || record.path("key").isMissingNode(), "key should be null: " + record);
     }
@@ -153,7 +153,7 @@ final class KafkaTest extends ToolkitTest {
     @DisplayName("publish returns the per-record error from the REST Proxy [known issue]")
     void recordErrorIsReturned() throws SQLException {
         final String result = publish("bad record [[mock:record-error]]", "k");
-        assertNotNull(result, "kafka_publish should return the record error, but returned NULL");
+        assertNotNull(result, "kafka_publish_v1 should return the record error, but returned NULL");
         assertTrue(result.contains("mock record failure"), result);
     }
 

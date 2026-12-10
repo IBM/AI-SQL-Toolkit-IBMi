@@ -1,6 +1,6 @@
 -- ## OpenAI-compatible endpoints main functionality
 
--- #### **Function:** `openai_compatible_generate`
+-- #### **Function:** `openai_compatible_generate_v1`
 
 -- **Description:** Uses OpenAI-compatible API to generate a reply to the given prompt
 -- 
@@ -54,14 +54,14 @@ begin
     select specific_name
       from qsys2.sysroutines
       where routine_schema = 'AISQLTKT'
-        and routine_name in ('OPENAI_COMPATIBLE_GENERATE', 'OPENAI_COMPATIBLE_GENERATE_JSON')
+        and routine_name in ('OPENAI_COMPATIBLE_GENERATE_V1', 'OPENAI_COMPATIBLE_GENERATE_JSON_V1', 'OPENAI_COMPATIBLE_CHAT_GENERATE_V1', 'OPENAI_COMPATIBLE_GENERATE', 'OPENAI_COMPATIBLE_GENERATE_JSON', 'OPENAI_COMPATIBLE_CHAT_GENERATE')
         and in_parms <> 4
   do
     execute immediate 'drop specific function aisqltkt.' concat stale_func.specific_name;
   end for;
 end;
 
-create or replace function aisqltkt.openai_compatible_generate(
+create or replace function aisqltkt.openai_compatible_generate_v1(
   prompt varchar(32000) ccsid 1208,
   options varchar(32000) ccsid 1208 default '{}',
   api_key_  varchar(8000) ccsid 1208 default NULL,
@@ -227,10 +227,10 @@ begin
   return null;
 end;
 
--- #### **Function:** `openai_compatible_generate_json`
+-- #### **Function:** `openai_compatible_generate_json_v1`
 
 -- **Description:** Uses OpenAI-compatible API to process a prompt and return structured JSON
--- 
+--
 -- **Input parameters:**
 -- - `PROMPT` (required): The input prompt for the LLM.
 -- - `options` (optional): JSON object containing optional parameters:
@@ -252,17 +252,17 @@ end;
 --   - `suffix`: Suffix after completion insertion (for compatible models only).
 -- - `api_key_` (optional): API key for authentication. If not provided, uses configured key.
 -- - `base_url` (optional): Base URL for the API endpoint. If not provided, uses configured endpoint settings.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `clob(2G) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - The complete JSON response from the API.
 --
 -- Unsupported options:
 --  - set best_of = coalesce(json_value(options, '$.best_of'), 1);
 
-create or replace function aisqltkt.openai_compatible_generate_json(
+create or replace function aisqltkt.openai_compatible_generate_json_v1(
   prompt varchar(32000) ccsid 1208,
   options varchar(32000) ccsid 1208 default '{}',
   api_key_  varchar(8000) ccsid 1208 default NULL,
@@ -420,14 +420,14 @@ begin
 end;
 
 
--- #### **Function:** `openai_compatible_chat_generate`
+-- #### **Function:** `openai_compatible_chat_generate_v1`
 
 -- **Description:** Uses an OpenAI-compatible `/chat/completions` endpoint to generate a
--- reply to the given prompt. Unlike `openai_compatible_generate` (which uses the legacy
+-- reply to the given prompt. Unlike `openai_compatible_generate_v1` (which uses the legacy
 -- `/completions` endpoint with a top-level `"prompt"` field), this function wraps the
 -- prompt in a `messages` array as required by Gemini and other modern chat-completion
 -- endpoints.
--- 
+--
 -- **Input parameters:**
 -- - `PROMPT` (required): The input prompt for the LLM (sent as a `user` role message).
 -- - `options` (optional): JSON object containing optional parameters:
@@ -444,15 +444,15 @@ end;
 -- - `api_key_` (optional): API key for authentication. If not provided, uses configured key.
 -- - `base_url` (optional): Base URL for the API endpoint (must end before `/chat/completions`).
 --   If not provided, uses configured endpoint settings.
--- 
+--
 -- **Return type:**
 -- - `clob(2G) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - The text content of `choices[0].message.content` from the API response,
 --   or the full JSON body if that path cannot be parsed.
 
-create or replace function aisqltkt.openai_compatible_chat_generate(
+create or replace function aisqltkt.openai_compatible_chat_generate_v1(
   prompt varchar(32000) ccsid 1208,
   options varchar(32000) ccsid 1208 default '{}',
   api_key_  varchar(8000) ccsid 1208 default NULL,
@@ -604,7 +604,7 @@ begin
 
     -- If parse fails, return the entire JSON response as a fallback
     if (response_text is null) then
-      call systools.lprintf('openai_compatible_chat_generate: content parse failed, returning full response');
+      call systools.lprintf('openai_compatible_chat_generate_v1: content parse failed, returning full response');
       return response_message;
     end if;
 

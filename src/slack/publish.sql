@@ -1,20 +1,20 @@
 -- ## Slack main functionality
 -- 
--- #### **Function:** `slack_sendmessage`
--- 
+-- #### **Function:** `slack_sendmessage_v1`
+--
 -- **Description:** Sends a slack message
--- 
+--
 -- **Input parameters:**
 -- - `MSG` (required): The message to send.
 -- - `WEBHOOK` (optional): The Slack webhook address.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `varchar(32000) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - Response message from underlying Slack API, if there was one
 
-create or replace function aisqltkt.slack_sendmessage(msg varchar(32000) ccsid 1208 default NULL, webhook varchar(1000) ccsid 1208 default NULL)
+create or replace function aisqltkt.slack_sendmessage_v1(msg varchar(32000) ccsid 1208 default NULL, webhook varchar(1000) ccsid 1208 default NULL)
   RETURNS varchar(32000) ccsid 1208
   modifies sql data
   not deterministic

@@ -288,13 +288,13 @@ end;
 -- - `update_object` (required): The object to merge into the base object. A value that is neither
 --   NULL, empty, nor a JSON object is rejected with SQLSTATE `38002`.
 --
--- **Return type:** 
+-- **Return type:**
 -- - `clob(64K) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - A merged JSON object
 
-create or replace function aisqltkt.json_object_update(
+create or replace function aisqltkt.json_object_update_v1(
   base_object CLOB(2G) ccsid 1208,
   update_object CLOB(2G) ccsid 1208
 )

@@ -1,21 +1,21 @@
 
 -- ## Kafka main functionality
 
--- #### **Function:** `kafka_publish`
--- 
+-- #### **Function:** `kafka_publish_v1`
+--
 -- **Description:** publishes a message to the kafka topic
--- 
+--
 -- **Input parameters:**
 -- - `TOPIC` (optional): The topic to publish the message on.
 -- - `KEY` (required): The message to publish.
 -- - `MSGDATA` (required): The message to publish.
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `varchar(32000) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - API error, if any was encountered
-create or replace function aisqltkt.kafka_publish(msgdata varchar(32000) ccsid 1208 default NULL, topic varchar(1000) ccsid 1208 default NULL, key varchar(1000) ccsid 1208 default NULL)
+create or replace function aisqltkt.kafka_publish_v1(msgdata varchar(32000) ccsid 1208 default NULL, topic varchar(1000) ccsid 1208 default NULL, key varchar(1000) ccsid 1208 default NULL)
   RETURNS varchar(32000) ccsid 1208
   modifies sql data
   not deterministic

@@ -1,18 +1,18 @@
 
 -- ## Authorization functions
 --
--- #### **Function:** `watsonx_authenticate`
+-- #### **Function:** `watsonx_authenticate_v1`
 
 -- **Description:** authenticates to the watsonx service and acquires an access token.
 -- The token is requested from the IAM base URL returned by `wx_GetIamBaseUrl` (by default
 -- `https://iam.cloud.ibm.com`).
--- 
--- **Return type:** 
+--
+-- **Return type:**
 -- - `char(1) ccsid 1208`
--- 
+--
 -- **Return value:**
 -- - Either `Y` or `N`, depending on whether the authentication was successful.
-create or replace function aisqltkt.wx_authenticate() 
+create or replace function aisqltkt.wx_authenticate_v1()
   returns char(1) ccsid 1208
   modifies sql data
   not deterministic

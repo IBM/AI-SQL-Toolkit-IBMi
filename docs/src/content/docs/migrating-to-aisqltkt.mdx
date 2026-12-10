@@ -9,7 +9,7 @@ import { Aside } from '@astrojs/starlight/components';
 <Aside type="caution" title="Breaking change">
 The toolkit now installs into the **`AISQLTKT`** schema instead of **`DBSDK_V1`**. Nothing else changed: the
 function and procedure names, parameters and behavior are the same. Every existing call must be updated, e.g.
-`dbsdk_v1.json_object_update(...)` is now `aisqltkt.json_object_update(...)`.
+`dbsdk_v1.json_object_update(...)` is now `aisqltkt.json_object_update_v1(...)`.
 </Aside>
 
 A new install needs none of this; just follow the [installation steps](/AI-SQL-Toolkit-IBMi/#installation).
@@ -57,7 +57,7 @@ Other users and programs need authority to the new schema. `GRANT`s made on `DBS
 ## 4. Check and clean up
 
 ```sql
-VALUES aisqltkt.json_object_update('{"a":1}', '{"b":2}');
+VALUES aisqltkt.json_object_update_v1('{"a":1}', '{"b":2}');
 ```
 
 Once everything works against `AISQLTKT`, remove the old schema:

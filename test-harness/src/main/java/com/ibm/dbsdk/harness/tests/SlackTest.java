@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ibm.dbsdk.harness.HarnessConfig;
 
-/** {@code slack_sendmessage} and the Slack webhook configuration functions. */
+/** {@code slack_sendmessage_v1} and the Slack webhook configuration functions. */
 @DisplayName("Slack")
 @Tag("slack")
 final class SlackTest extends ToolkitTest {
@@ -50,7 +50,7 @@ final class SlackTest extends ToolkitTest {
     }
 
     private String send(final String _message) throws SQLException {
-        return value("aisqltkt.slack_sendmessage(" + STR + ")", _message);
+        return value("aisqltkt.slack_sendmessage_v1(" + STR + ")", _message);
     }
 
     /**
@@ -78,7 +78,7 @@ final class SlackTest extends ToolkitTest {
     @DisplayName("sendmessage uses the webhook argument when given")
     void sendToExplicitWebhook() throws Exception {
         final String other = mockBaseUrl() + "/services/T111OTHER/B111OTHER/other-webhook";
-        assertEquals("ok", value("aisqltkt.slack_sendmessage(" + STR + ", " + STR + ")", "to the other hook", other));
+        assertEquals("ok", value("aisqltkt.slack_sendmessage_v1(" + STR + ", " + STR + ")", "to the other hook", other));
         assertTrue(lastRequest("slack").path("path").asText().startsWith("/services/T111OTHER/B111OTHER/"));
     }
 }

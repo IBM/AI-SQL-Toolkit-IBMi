@@ -160,7 +160,7 @@ class MockServerTest {
         }
 
         /**
-         * kafka_publish('{"order":1}', 'orders', 'k1') stores the record with increasing offsets.
+         * kafka_publish_v1('{"order":1}', 'orders', 'k1') stores the record with increasing offsets.
          *
          * @throws IOException
          *             if a request fails
@@ -194,7 +194,7 @@ class MockServerTest {
     class Ollama {
 
         /**
-         * ollama_generate('Why is the sky blue?') sends {@code "stream": false} and reads {@code $.response}.
+         * ollama_generate_v1('Why is the sky blue?') sends {@code "stream": false} and reads {@code $.response}.
          *
          * @throws IOException
          *             if a request fails
@@ -292,7 +292,7 @@ class MockServerTest {
     class OpenAiCompatible {
 
         /**
-         * openai_compatible_chat_generate('Hello') reads {@code $.choices[0].message.content}.
+         * openai_compatible_chat_generate_v1('Hello') reads {@code $.choices[0].message.content}.
          *
          * @throws IOException
          *             if a request fails
@@ -317,7 +317,7 @@ class MockServerTest {
         }
 
         /**
-         * openai_compatible_generate('why are armadillos so cute?', '{"max_tokens": 128, "temperature": 0.7}') reads {@code $.choices[0].text}.
+         * openai_compatible_generate_v1('why are armadillos so cute?', '{"max_tokens": 128, "temperature": 0.7}') reads {@code $.choices[0].text}.
          *
          * @throws IOException
          *             if a request fails
@@ -414,7 +414,7 @@ class MockServerTest {
         }
 
         /**
-         * slack_sendmessage('Hello from IBM i') posts {@code {"text": ...}} and gets {@code ok}.
+         * slack_sendmessage_v1('Hello from IBM i') posts {@code {"text": ...}} and gets {@code ok}.
          *
          * @throws IOException
          *             if a request fails
@@ -450,7 +450,7 @@ class MockServerTest {
         }
 
         /**
-         * twilio_sendsms('5551234567', 'Hello there', '5557654321'). The SQL does not URL-encode the form body.
+         * twilio_sendsms_v1('5551234567', 'Hello there', '5557654321'). The SQL does not URL-encode the form body.
          *
          * @throws IOException
          *             if a request fails
@@ -488,7 +488,7 @@ class MockServerTest {
     class Watsonx {
 
         /**
-         * Perform wx_authenticate()'s IAM request.
+         * Perform wx_authenticate_v1()'s IAM request.
          *
          * @return the issued access token
          * @throws IOException
@@ -573,7 +573,7 @@ class MockServerTest {
         }
 
         /**
-         * wx_generate('Hello world') reads {@code $.results[0].generated_text}.
+         * wx_generate_v1('Hello world') reads {@code $.results[0].generated_text}.
          *
          * @throws IOException
          *             if a request fails
@@ -588,7 +588,7 @@ class MockServerTest {
         }
 
         /**
-         * wx_getmodels() needs no authentication and reads four columns from {@code $.resources[*]}.
+         * wx_getmodels_v1() needs no authentication and reads four columns from {@code $.resources[*]}.
          *
          * @throws IOException
          *             if a request fails

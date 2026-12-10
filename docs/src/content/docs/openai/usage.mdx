@@ -47,7 +47,7 @@ CALL aisqltkt.openai_compatible_setbasepathforme('/v1');         -- Optional
 To generate text using the OpenAI-compatible API:
 
 ```sql
-SELECT aisqltkt.openai_compatible_generate('What is Db2 for i?')
+SELECT aisqltkt.openai_compatible_generate_v1('What is Db2 for i?')
 FROM sysibm.sysdummy1;
 ```
 
@@ -56,7 +56,7 @@ FROM sysibm.sysdummy1;
 it is recommended to specify a value for `max_tokens` depending on your task:
 
 ```sql
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Why are armadillos so cute?',
   '{"max_tokens": 128}'
 ) FROM sysibm.sysdummy1;
@@ -67,7 +67,7 @@ SELECT aisqltkt.openai_compatible_generate(
 You can specify which model to use (overriding the default):
 
 ```sql
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Explain SQL in 100 words',
   '{"model_id": "gpt-3.5-turbo"}'
 ) FROM sysibm.sysdummy1;
@@ -75,10 +75,10 @@ SELECT aisqltkt.openai_compatible_generate(
 
 ### Optional Parameters
 
-The `openai_compatible_generate` function supports a wide range of optional parameters through a JSON options object:
+The `openai_compatible_generate_v1` function supports a wide range of optional parameters through a JSON options object:
 
 ```sql
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Tell me a story about a dragon',
   '{
     "model_id": "llama3",
@@ -133,7 +133,7 @@ Here are some key parameters explained:
 For structured data, you can use the JSON-specific function:
 
 ```sql
-SELECT aisqltkt.openai_compatible_generate_json(
+SELECT aisqltkt.openai_compatible_generate_json_v1(
   'Generate a JSON with 3 names and ages of fictional people',
   '{
     "model_id": "llama3",
@@ -143,20 +143,20 @@ SELECT aisqltkt.openai_compatible_generate_json(
 ) FROM sysibm.sysdummy1;
 ```
 
-The `generate_json` function returns the complete API response as a JSON object, allowing you to access not only the generated content but also metadata such as token usage statistics.
+The `openai_compatible_generate_json_v1` function returns the complete API response as a JSON object, allowing you to access not only the generated content but also metadata such as token usage statistics.
 
 ## Chat Completions (Gemini and strict endpoints)
 
-### Why `openai_compatible_generate` does not work with Gemini
+### Why `openai_compatible_generate_v1` does not work with Gemini
 
-`openai_compatible_generate` (and `openai_compatible_generate_json`) use the **legacy
+`openai_compatible_generate_v1` (and `openai_compatible_generate_json_v1`) use the **legacy
 text-completion endpoint** — they POST to `/completions` with a top-level `"prompt"`
 field. This is incompatible with Gemini for two reasons:
 
 1. **Wrong endpoint.** Gemini only implements the chat-completion API (`/chat/completions`). It does not expose `/completions` at all.
 2. **Strict field rejection.** Even when targeting `/chat/completions`, Gemini returns HTTP 400 if the request body contains any field it does not recognise — including `n`, `top_p`, `presence_penalty`, and `frequency_penalty` — even when those fields carry standard OpenAI default values.
 
-Use `openai_compatible_chat_generate` for Gemini and any other endpoint that follows
+Use `openai_compatible_chat_generate_v1` for Gemini and any other endpoint that follows
 the chat-completions contract.
 
 ### Configuring for Gemini
@@ -178,10 +178,10 @@ CALL aisqltkt.openai_compatible_setmodelforjob('gemini-3.6-flash');
 If you manage connection settings through the `AISQLTKT.CONF` data file, set the
 `OPENAI_COMPATIBLE_BASEPATH` key to `/v1beta/openai`.
 
-### `openai_compatible_chat_generate`
+### `openai_compatible_chat_generate_v1`
 
 ```sql
-SELECT aisqltkt.openai_compatible_chat_generate(
+SELECT aisqltkt.openai_compatible_chat_generate_v1(
   'What is Db2 for i?'
 ) FROM sysibm.sysdummy1;
 ```
@@ -221,15 +221,15 @@ body at all. Only include parameters that you explicitly want to control.
 
 The two generation functions use different response schemas. The regular `generate`
 and `generate_json` functions target the **text-completion** schema, while
-`openai_compatible_chat_generate` targets the **chat-completion** schema.
+`openai_compatible_chat_generate_v1` targets the **chat-completion** schema.
 
-| | `openai_compatible_generate` / `openai_compatible_generate_json` | `openai_compatible_chat_generate` |
+| | `openai_compatible_generate_v1` / `openai_compatible_generate_json_v1` | `openai_compatible_chat_generate_v1` |
 |---|---|---|
 | Endpoint | `/completions` | `/chat/completions` |
 | Extracted field | `choices[0].text` | `choices[0].message.content` |
 | Response `object` | `"text_completion"` | `"chat.completion"` |
 
-**Text-completion response** (`/completions` — used by `generate` / `generate_json`):
+**Text-completion response** (`/completions` — used by `openai_compatible_generate_v1` / `openai_compatible_generate_json_v1`):
 
 ```json
 {
@@ -253,7 +253,7 @@ and `generate_json` functions target the **text-completion** schema, while
 }
 ```
 
-**Chat-completion response** (`/chat/completions` — used by `openai_compatible_chat_generate`):
+**Chat-completion response** (`/chat/completions` — used by `openai_compatible_chat_generate_v1`):
 
 ```json
 {

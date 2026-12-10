@@ -9,7 +9,7 @@ import com.ibm.dbsdk.mock.Json;
 import com.ibm.dbsdk.mock.MockState;
 
 /**
- * Emulates Slack incoming webhooks ({@code POST /services/T.../B.../xxxx}) as used by {@code slack_sendmessage}. Like Slack, responses are plain text: {@code ok} on success or an error code such as
+ * Emulates Slack incoming webhooks ({@code POST /services/T.../B.../xxxx}) as used by {@code slack_sendmessage_v1}. Like Slack, responses are plain text: {@code ok} on success or an error code such as
  * {@code no_text} / {@code invalid_payload}.
  */
 public final class SlackHandler extends ServiceHandler {

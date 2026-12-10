@@ -1,6 +1,23 @@
 ---
-title: Examples 
+title: Examples
 Description: Examples
 sidebar:
     order: 3
 ---
+
+### Set Ollama connection for the current user profile
+```sql
+call aisqltkt.ollama_setserverforme('192.168.1.100');
+call aisqltkt.ollama_setportforme(11434);
+call aisqltkt.ollama_setmodelforme('granite3.2:8b');
+```
+
+### Generate a response
+```sql
+values aisqltkt.ollama_generate_v1('Why is Db2 for i so reliable?');
+```
+
+### Generate a response overriding the model
+```sql
+values aisqltkt.ollama_generate_v1('Explain RPGLE in one sentence.', model_id => 'llama3:latest');
+```

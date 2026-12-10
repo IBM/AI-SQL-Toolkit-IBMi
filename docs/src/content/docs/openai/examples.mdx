@@ -20,7 +20,7 @@ CALL aisqltkt.openai_compatible_setapikeyforjob('your-api-key');
 CALL aisqltkt.openai_compatible_setmodelforjob('llama3');
 
 -- Generate text
-SELECT aisqltkt.openai_compatible_generate('What is IBM i?') 
+SELECT aisqltkt.openai_compatible_generate_v1('What is IBM i?') 
 FROM sysibm.sysdummy1;
 ```
 
@@ -30,13 +30,13 @@ You can specify different models for different use cases:
 
 ```sql
 -- Use a larger model for complex tasks
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Explain quantum computing in simple terms',
   '{"model_id": "mistral-7b"}'
 ) FROM sysibm.sysdummy1;
 
 -- Use a smaller model for simple tasks
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Write a short greeting',
   '{"model_id": "gpt-4o"}'
 ) FROM sysibm.sysdummy1;
@@ -44,11 +44,11 @@ SELECT aisqltkt.openai_compatible_generate(
 
 ### Using Optional Parameters
 
-The openai_compatible_generate function accepts a JSON options object with many optional parameters to control the generation:
+The openai_compatible_generate_v1 function accepts a JSON options object with many optional parameters to control the generation:
 
 ```sql
 -- Using temperature and max_tokens to control generation
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Tell me a creative story about a dragon',
   '{
     "temperature": 0.8,
@@ -57,7 +57,7 @@ SELECT aisqltkt.openai_compatible_generate(
 ) FROM sysibm.sysdummy1;
 
 -- Using multiple parameters for more control
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'List 5 programming best practices',
   '{
     "model_id": "llama3", 
@@ -69,7 +69,7 @@ SELECT aisqltkt.openai_compatible_generate(
 ) FROM sysibm.sysdummy1;
 
 -- Controlling randomness with seed parameter
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Write a haiku about programming',
   '{
     "temperature": 0.7,
@@ -87,7 +87,7 @@ Generate structured JSON data:
 
 ```sql
 -- Create a JSON structure with information about database tables
-SELECT aisqltkt.openai_compatible_generate_json(
+SELECT aisqltkt.openai_compatible_generate_json_v1(
   'Create a JSON structure with 3 fictional SQL tables, each with name, purpose, and 3 columns',
   '{
     "model_id": "llama3",
@@ -121,7 +121,7 @@ INSERT INTO employees_temp VALUES
   (7, 'David Kim', 'Engineering', 78000.00);
 
 -- Use LLM to generate SQL from natural language
-VALUES CAST(aisqltkt.openai_compatible_generate(
+VALUES CAST(aisqltkt.openai_compatible_generate_v1(
   'Write an SQL query to find the average salary by department for the employees_temp table with columns: id, name, department, salary',
   '{
     "model_id": "llama3",
@@ -157,7 +157,7 @@ WITH
     FROM sales_data
   )
 -- Generate a summary
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   'Analyze the following sales data and provide insights:
 ' || sales_text,
   '{
@@ -185,10 +185,10 @@ INSERT INTO qtemp.feedback VALUES
   (3, 'This is terrible, nothing works as expected');
 
 -- Classify each feedback
-SELECT 
+SELECT
   f.id,
   f.comment,
-  aisqltkt.openai_compatible_generate_json(
+  aisqltkt.openai_compatible_generate_json_v1(
     'Classify the following customer feedback into one of these categories: Positive, Neutral, Negative. Return just a JSON with a single "category" field.
     
     Feedback: ' || f.comment,
@@ -218,7 +218,7 @@ CREATE TABLE mylib.generated_content (
 -- Generate and store content
 INSERT INTO mylib.generated_content (prompt, content)
 SELECT 'Write a short poem about databases', 
-       aisqltkt.openai_compatible_generate(
+       aisqltkt.openai_compatible_generate_v1(
          'Write a short poem about databases',
          '{
            "temperature": 0.7,
@@ -262,7 +262,7 @@ WITH prompt_data AS (
            '{{task}}', 'Find all customers who spent more than $1000 in total'
          ) AS prompt
 )
-SELECT aisqltkt.openai_compatible_generate(
+SELECT aisqltkt.openai_compatible_generate_v1(
   prompt,
   '{
     "temperature": 0.3,
@@ -275,9 +275,9 @@ These examples demonstrate the versatility of the OpenAI-compatible endpoints fo
 
 ## Using Google Gemini
 
-Gemini requires the `openai_compatible_chat_generate` function because:
-- The standard `openai_compatible_generate` function targets the legacy `/completions` endpoint, which Gemini does not implement.
-- Gemini's OpenAI-compatibility layer rejects requests that contain unsupported fields (`n`, `top_p`, `presence_penalty`, `frequency_penalty`) with HTTP 400, even when those fields carry standard OpenAI default values. `openai_compatible_chat_generate` only sends fields that are explicitly present in the `options` argument.
+Gemini requires the `openai_compatible_chat_generate_v1` function because:
+- The standard `openai_compatible_generate_v1` function targets the legacy `/completions` endpoint, which Gemini does not implement.
+- Gemini's OpenAI-compatibility layer rejects requests that contain unsupported fields (`n`, `top_p`, `presence_penalty`, `frequency_penalty`) with HTTP 400, even when those fields carry standard OpenAI default values. `openai_compatible_chat_generate_v1` only sends fields that are explicitly present in the `options` argument.
 
 ### Configuration
 
@@ -297,8 +297,8 @@ CALL aisqltkt.openai_compatible_setmodelforjob('gemini-3.6-flash');
 ### Simple Prompt
 
 ```sql
--- Use openai_compatible_chat_generate — NOT openai_compatible_generate — for Gemini
-SELECT aisqltkt.openai_compatible_chat_generate(
+-- Use openai_compatible_chat_generate_v1 — NOT openai_compatible_generate_v1 — for Gemini
+SELECT aisqltkt.openai_compatible_chat_generate_v1(
   'What is Db2 for i?'
 ) FROM sysibm.sysdummy1;
 ```
@@ -310,7 +310,7 @@ omitted from the request body entirely, keeping the request compatible with Gemi
 strict field validation.
 
 ```sql
-SELECT aisqltkt.openai_compatible_chat_generate(
+SELECT aisqltkt.openai_compatible_chat_generate_v1(
   'Explain the difference between a primary key and a unique constraint in SQL',
   '{
     "model_id": "gemini-3.6-flash",
@@ -335,7 +335,7 @@ CREATE TABLE mylib.gemini_responses (
 INSERT INTO mylib.gemini_responses (prompt, response)
 SELECT
   'List three best practices for IBM i database design',
-  aisqltkt.openai_compatible_chat_generate(
+  aisqltkt.openai_compatible_chat_generate_v1(
     'List three best practices for IBM i database design',
     '{"max_tokens": 400, "temperature": 0.5}'
   )

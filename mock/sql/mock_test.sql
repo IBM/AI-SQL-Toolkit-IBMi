@@ -22,13 +22,13 @@ call aisqltkt.ollama_setportforjob(8888);
 call aisqltkt.ollama_setmodelforjob('granite3.2:8b');
 
 -- Expected: Mock ollama response from granite3.2:8b: Why is the sky blue?
-values aisqltkt.ollama_generate('Why is the sky blue?');
+values aisqltkt.ollama_generate_v1('Why is the sky blue?');
 
 -- Expected: Mock ollama response from llama3:latest: Hello
-values aisqltkt.ollama_generate('Hello', model_id => 'llama3:latest');
+values aisqltkt.ollama_generate_v1('Hello', model_id => 'llama3:latest');
 
 -- Expected: SQLSTATE 38002 (the mock returns HTTP 500)
-values aisqltkt.ollama_generate('Fail please [[mock:status=500]]');
+values aisqltkt.ollama_generate_v1('Fail please [[mock:status=500]]');
 
 
 -- ---------------------------------------------------------------------------------------------
@@ -43,30 +43,30 @@ call aisqltkt.openai_compatible_setmodelforjob('llama3');
 call aisqltkt.openai_compatible_setapikeyforjob('sk-test');
 
 -- Expected: Mock openai response from llama3: why are armadillos so cute?
-values aisqltkt.openai_compatible_generate('why are armadillos so cute?');
+values aisqltkt.openai_compatible_generate_v1('why are armadillos so cute?');
 
 -- Expected: Mock openai response   (truncated to max_tokens = 3)
-values aisqltkt.openai_compatible_generate('why are armadillos so cute?', '{"max_tokens": 3, "temperature": 0.7}');
+values aisqltkt.openai_compatible_generate_v1('why are armadillos so cute?', '{"max_tokens": 3, "temperature": 0.7}');
 
 -- Expected: the full JSON body ({"id":"cmpl-...","object":"text_completion","choices":[...]})
-values aisqltkt.openai_compatible_generate_json('List the top 5 programming languages as a JSON array.',
+values aisqltkt.openai_compatible_generate_json_v1('List the top 5 programming languages as a JSON array.',
                                                 '{"temperature": 0.5, "max_tokens": 100}');
 
 -- Expected: the full JSON body (no choices[0].text, so the function falls back to the raw response)
-values aisqltkt.openai_compatible_generate('fallback path [[mock:malformed]]');
+values aisqltkt.openai_compatible_generate_v1('fallback path [[mock:malformed]]');
 
 -- Expected: Mock chat response from llama3: Hello Gemini
-values aisqltkt.openai_compatible_chat_generate('Hello Gemini');
+values aisqltkt.openai_compatible_chat_generate_v1('Hello Gemini');
 
 -- Expected: Mock chat response from gemini-2.0-flash: Hi   (base_url overrides the job settings)
-values aisqltkt.openai_compatible_chat_generate('Hi', '{"model_id": "gemini-2.0-flash", "temperature": 0.2}',
+values aisqltkt.openai_compatible_chat_generate_v1('Hi', '{"model_id": "gemini-2.0-flash", "temperature": 0.2}',
                                                 NULL, 'http://MOCKHOST:8888/v1beta/openai');
 
 -- Expected: SQLSTATE 38002 ("HTTP response code was 429")
-values aisqltkt.openai_compatible_chat_generate('rate limit me [[mock:status=429]]');
+values aisqltkt.openai_compatible_chat_generate_v1('rate limit me [[mock:status=429]]');
 
--- Tip: start the mock with --openai-flavor gemini to verify openai_compatible_generate fails (404)
--- while openai_compatible_chat_generate succeeds, like it does against the real Gemini endpoint.
+-- Tip: start the mock with --openai-flavor gemini to verify openai_compatible_generate_v1 fails (404)
+-- while openai_compatible_chat_generate_v1 succeeds, like it does against the real Gemini endpoint.
 
 
 -- ---------------------------------------------------------------------------------------------
@@ -78,13 +78,13 @@ call aisqltkt.kafka_setportforjob(8888);
 call aisqltkt.kafka_settopicforjob('orders');
 
 -- Expected: NULL (success). Then GET http://MOCKHOST:8888/mock/kafka shows the record.
-values aisqltkt.kafka_publish('{"order": 1001, "status": "shipped"}', key => 'order-1001');
+values aisqltkt.kafka_publish_v1('{"order": 1001, "status": "shipped"}', key => 'order-1001');
 
 -- Expected: NULL, published to topic "audit"
-values aisqltkt.kafka_publish('user logged in', 'audit', 'u1');
+values aisqltkt.kafka_publish_v1('user logged in', 'audit', 'u1');
 
 -- Expected: SQLSTATE 38002
-values aisqltkt.kafka_publish('broker down [[mock:status=503]]');
+values aisqltkt.kafka_publish_v1('broker down [[mock:status=503]]');
 
 
 -- ---------------------------------------------------------------------------------------------
@@ -93,10 +93,10 @@ values aisqltkt.kafka_publish('broker down [[mock:status=503]]');
 call aisqltkt.slack_setwebhookforjob('http://MOCKHOST:8888/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX');
 
 -- Expected: ok
-values aisqltkt.slack_sendmessage('Hello from IBM i!');
+values aisqltkt.slack_sendmessage_v1('Hello from IBM i!');
 
 -- Expected: SQLSTATE 38002 with message text "invalid_token"
-values aisqltkt.slack_sendmessage('nope [[mock:status=403]]');
+values aisqltkt.slack_sendmessage_v1('nope [[mock:status=403]]');
 
 
 -- ---------------------------------------------------------------------------------------------
@@ -122,31 +122,31 @@ call aisqltkt.wx_SetProjectIdForJob('mock-project');
 -- Expected: Y
 values aisqltkt.wx_ShouldGetNewToken();
 -- Expected: Y
-values aisqltkt.wx_authenticate();
+values aisqltkt.wx_authenticate_v1();
 -- Expected: N
 values aisqltkt.wx_ShouldGetNewToken();
 
 -- Expected: Mock watsonx response from meta-llama/llama-2-13b-chat: Hello world
-values aisqltkt.wx_generate('Hello world');
+values aisqltkt.wx_generate_v1('Hello world');
 
 -- Expected: Mock watsonx response from ibm/granite-3-8b-instruct: Hi
-values aisqltkt.wx_generate('Hi', model_id => 'ibm/granite-3-8b-instruct',
+values aisqltkt.wx_generate_v1('Hi', model_id => 'ibm/granite-3-8b-instruct',
                             parameters => aisqltkt.parameters(max_new_tokens => 50));
 
 -- Expected: result set of 5 models
-call aisqltkt.wx_getmodels();
+call aisqltkt.wx_getmodels_v1();
 
 -- Expected: N (keys starting with BAD/-BAD/invalid are rejected unless --watsonx-apikey is set)
 call aisqltkt.wx_logoutJob();
 call aisqltkt.wx_SetApiKeyForJob('-BAD');
-values aisqltkt.wx_authenticate();
+values aisqltkt.wx_authenticate_v1();
 
 call aisqltkt.twilio_setsidforjob('ACmockAccountSid');
 call aisqltkt.twilio_setauthtokenforjob('mock-token');
 call aisqltkt.twilio_setnumberforjob('5557654321');
 
 -- Expected: queued
-values aisqltkt.twilio_sendsms('5551234567', 'Hello from IBM i');
+values aisqltkt.twilio_sendsms_v1('5551234567', 'Hello from IBM i');
 
 
 -- ---------------------------------------------------------------------------------------------

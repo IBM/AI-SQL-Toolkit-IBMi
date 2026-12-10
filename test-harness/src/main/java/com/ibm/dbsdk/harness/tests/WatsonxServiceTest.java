@@ -46,7 +46,7 @@ final class WatsonxServiceTest extends ToolkitTest {
     }
 
     private String authenticate() throws SQLException {
-        return value("aisqltkt.wx_authenticate()");
+        return value("aisqltkt.wx_authenticate_v1()");
     }
 
     /**
@@ -86,7 +86,7 @@ final class WatsonxServiceTest extends ToolkitTest {
             }
             assertFalse("Y".equals(result), "authentication with an invalid key returned Y");
             assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a failed authentication must not store a token");
-            assertSqlState("38001", () -> value("aisqltkt.wx_generate(" + STR + ")", "Hello world"));
+            assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
         } finally {
             call("wx_SetApiKeyForJob(" + STR + ")", API_KEY);
             call("wx_logoutJob()");
@@ -103,7 +103,7 @@ final class WatsonxServiceTest extends ToolkitTest {
     @DisplayName("generate returns results[0].generated_text")
     void generateReturnsGeneratedText() throws Exception {
         assertEquals("Y", authenticate());
-        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate(" + STR + ")", "Hello world"));
+        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
         final JsonNode request = lastRequest("watsonx");
         assertEquals("/ml/v1/text/generation", request.path("path").asText());
         assertTrue(request.path("uri").asText().contains("version=2023-07-07"), request.path("uri").asText());
@@ -123,7 +123,7 @@ final class WatsonxServiceTest extends ToolkitTest {
     @DisplayName("generate uses the model_id and parameters arguments")
     void generateUsesModelAndParameters() throws Exception {
         assertEquals("Y", authenticate());
-        final String reply = value("aisqltkt.wx_generate(" + STR + ", model_id => " + STR + ", parameters => aisqltkt.parameters(max_new_tokens => 3))", "Hi there", "ibm/granite-3-8b-instruct");
+        final String reply = value("aisqltkt.wx_generate_v1(" + STR + ", model_id => " + STR + ", parameters => aisqltkt.parameters(max_new_tokens => 3))", "Hi there", "ibm/granite-3-8b-instruct");
         assertEquals("Mock watsonx response", reply);
         assertEquals("ibm/granite-3-8b-instruct", lastRequestJson("watsonx").path("model_id").asText());
     }
@@ -138,7 +138,7 @@ final class WatsonxServiceTest extends ToolkitTest {
     @DisplayName("generate accepts the default model as an explicit model_id")
     void generateWithExplicitDefaultModel() throws Exception {
         assertEquals("Y", authenticate());
-        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate(" + STR + ", model_id => " + STR + ")", "Hello world", DEFAULT_MODEL));
+        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate_v1(" + STR + ", model_id => " + STR + ")", "Hello world", DEFAULT_MODEL));
         assertEquals(DEFAULT_MODEL, lastRequestJson("watsonx").path("model_id").asText());
     }
 
@@ -155,7 +155,7 @@ final class WatsonxServiceTest extends ToolkitTest {
         assertEquals("Y", authenticate());
         db().execute("set aisqltkt.wx_apiVersion = NULL");
         try {
-            assertTrue(value("aisqltkt.wx_generate(" + STR + ")", "Hello").startsWith("Mock watsonx response"));
+            assertTrue(value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello").startsWith("Mock watsonx response"));
         } finally {
             db().execute("set aisqltkt.wx_apiVersion = '2023-07-07'");
         }
@@ -170,7 +170,7 @@ final class WatsonxServiceTest extends ToolkitTest {
     @Test
     @DisplayName("getmodels returns the model list as a result set")
     void getModelsReturnsResultSet() throws SQLException {
-        final List<Map<String, String>> rows = db().callForRows("call aisqltkt.wx_getmodels()");
+        final List<Map<String, String>> rows = db().callForRows("call aisqltkt.wx_getmodels_v1()");
         assertFalse(rows.isEmpty(), "no models returned");
         final Map<String, String> first = rows.get(0);
         for (final String column : new String[] { "MODEL_ID", "LABEL", "PROVIDER", "SHORT_DESCRIPTION" }) {
@@ -187,6 +187,6 @@ final class WatsonxServiceTest extends ToolkitTest {
     @DisplayName("generate with an unknown model signals SQLSTATE 38002")
     void unknownModelSignals38002() throws SQLException {
         assertEquals("Y", authenticate());
-        assertSqlState("38002", () -> value("aisqltkt.wx_generate(" + STR + ", model_id => " + STR + ")", "Hi", "nobody/no-such-model"));
+        assertSqlState("38002", () -> value("aisqltkt.wx_generate_v1(" + STR + ", model_id => " + STR + ")", "Hi", "nobody/no-such-model"));
     }
 }

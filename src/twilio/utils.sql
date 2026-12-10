@@ -132,7 +132,7 @@ end;
 
 -- #### **Function:** `twilio_getbaseurl`
 --
--- **Description:** Gets the base URL of the Twilio API, which `twilio_sendsms` calls. It can be
+-- **Description:** Gets the base URL of the Twilio API, which `twilio_sendsms_v1` calls. It can be
 -- changed, for example to route requests through a proxy or to a mock server for testing. The value
 -- used is the first one that is set: the function argument, then the job setting
 -- (`twilio_setbaseurlforjob`), then the user profile setting (`twilio_setbaseurlforme`), then the

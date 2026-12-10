@@ -97,7 +97,7 @@ final class WatsonxTest extends ToolkitTest {
     @DisplayName("generate without a token signals SQLSTATE 38001")
     void generateWithoutTokenSignals38001() throws SQLException {
         call("wx_logoutJob()");
-        assertSqlState("38001", () -> value("aisqltkt.wx_generate(" + STR + ")", "Hello"));
+        assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello"));
     }
 
     /**

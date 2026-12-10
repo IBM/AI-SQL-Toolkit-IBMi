@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.ibm.dbsdk.harness.HarnessConfig;
 import com.ibm.dbsdk.harness.MockClient;
 
-/** {@code twilio_sendsms}, with the Twilio base URL pointed at the mock server. */
+/** {@code twilio_sendsms_v1}, with the Twilio base URL pointed at the mock server. */
 @DisplayName("Twilio send")
 @Tag("twilio")
 final class TwilioSendTest extends ToolkitTest {
@@ -59,7 +59,7 @@ final class TwilioSendTest extends ToolkitTest {
     }
 
     private String send(final String _to, final String _message) throws SQLException {
-        return value("aisqltkt.twilio_sendsms(" + STR + ", " + STR + ")", _to, _message);
+        return value("aisqltkt.twilio_sendsms_v1(" + STR + ", " + STR + ")", _to, _message);
     }
 
     /**
