@@ -27,7 +27,7 @@
 
     <mapepire.jdbc.version>2.0.0</mapepire.jdbc.version>
     <jcmdutils.version>0.1.5</jcmdutils.version>
-    <jackson.version>2.17.1</jackson.version>
+    <jackson.version>2.18.11</jackson.version>
     <junit.version>5.13.4</junit.version>
     <junit.platform.version>1.13.4</junit.platform.version>
   </properties>
