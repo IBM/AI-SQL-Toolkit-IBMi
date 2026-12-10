@@ -1,5 +1,5 @@
 SCHEMA=aisqltkt
-OBJS =  $(shell ./getmaketargets.sh)
+OBJS := $(shell ./getmaketargets.sh)
 
 # Maven for the Java projects (mock server and test harness): the IBM i open source package
 # (yum install maven). Override elsewhere, e.g. "make test-build MVN=mvn".
@@ -24,7 +24,7 @@ buildts.txt: /qsys.lib/$(SCHEMA).lib  $(OBJS)
 	date > buildts.txt
 
 clean:
-	rm -r .build
+	rm -rf .build buildts.txt
 
 .build/%.done: %
 	./runsql.sh $(SCHEMA) $<

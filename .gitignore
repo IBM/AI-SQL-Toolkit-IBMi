@@ -6,3 +6,4 @@ debug.log
 .dbsdk-test.env
 # build stamps and generated files, including .build/master_install.sql
 /.build/
+/buildts.txt

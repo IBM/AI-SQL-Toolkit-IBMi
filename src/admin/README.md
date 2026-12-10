@@ -11,7 +11,6 @@ The following files are merely historical and may be removed at any time:
 - `FINAL_STATUS.MD`
 - `IMPLEMENTATION_PLAN.md`
 - `PLAN_SUMMARY.md`
-- `build.sh`
 
 *N.B.* They may reference features which are not part of this project.
 
@@ -52,35 +51,16 @@ Parts of this document may reference specific paths that were used in developmen
 
 ## Installation
 
-### Important: Source Library Configuration
+### Source Library for Display Files
 
-**Before building**, you need to configure the `SOURCE_LIB` variable in the Makefile. This variable specifies the library containing the `QDDSSRC` source physical file where display file source code is temporarily copied during compilation.
+Display file source is copied into a `QDDSSRC` source physical file during compilation. By default
+the Makefile uses the target library (`AISQLTKT`) and creates `QDDSSRC` there if it doesn't exist,
+so no setup is needed.
 
-By default, `SOURCE_LIB` is set to `JWOEHR` in the Makefile. You should change this to your own library:
-
-**Option 1: Override on the command line (recommended):**
+To use a different library, override `SOURCE_LIB` on the command line:
 
 ```bash
 make SOURCE_LIB=MYLIB
-```
-
-**Option 2: Edit the Makefile:**
-
-Edit `src/admin/Makefile` and change line 51 from:
-```makefile
-SOURCE_LIB := JWOEHR
-```
-to:
-```makefile
-SOURCE_LIB := YOURLIB
-```
-
-**Ensure the source physical file exists:**
-
-If `QDDSSRC` doesn't exist in your library, create it before building:
-
-```cl
-CRTSRCPF FILE(YOURLIB/QDDSSRC) RCDLEN(112)
 ```
 
 ### Quick Start
@@ -94,19 +74,13 @@ CRTSRCPF FILE(YOURLIB/QDDSSRC) RCDLEN(112)
 2. **Build using Make (recommended):**
 
    ```bash
-   make SOURCE_LIB=YOURLIB
+   make
    ```
 
    Or with verbose output to see compilation details:
 
    ```bash
-   make SOURCE_LIB=YOURLIB VERBOSE=1
-   ```
-
-   **Alternative: Use the build script:**
-
-   ```bash
-   ./build.sh
+   make VERBOSE=1
    ```
 
 3. **Start the application:**
@@ -181,12 +155,12 @@ RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin
 
 #### Step 2: Compile Display Files
 
-**Note:** Display files use the JWOEHR/QDDSSRC source file. Ensure QDDSSRC exists in library JWOEHR.
+**Note:** Display files use the AISQLTKT/QDDSSRC source file (or `SOURCE_LIB`, if you override it).
 
-If QDDSSRC doesn't exist in JWOEHR, create it:
+If QDDSSRC doesn't exist in AISQLTKT, create it:
 
 ```bash
-CRTSRCPF FILE(JWOEHR/QDDSSRC) RCDLEN(112)
+CRTSRCPF FILE(AISQLTKT/QDDSSRC) RCDLEN(112)
 ```
 
 Compile each display file (with GENLVL(30) to allow warnings):
@@ -194,15 +168,15 @@ Compile each display file (with GENLVL(30) to allow warnings):
 ```bash
 # Main Menu
 CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGMENUD.dspf') +
-           TOMBR('/QSYS.LIB/JWOEHR.LIB/QDDSSRC.FILE/CFGMENUD.MBR') +
+           TOMBR('/QSYS.LIB/AISQLTKT.LIB/QDDSSRC.FILE/CFGMENUD.MBR') +
            MBROPT(*REPLACE)
-CRTDSPF FILE(AISQLTKT/CFGMENUD) SRCFILE(JWOEHR/QDDSSRC) SRCMBR(CFGMENUD) GENLVL(30)
+CRTDSPF FILE(AISQLTKT/CFGMENUD) SRCFILE(AISQLTKT/QDDSSRC) SRCMBR(CFGMENUD) GENLVL(30)
 
 # User Management
 CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGUSERD.dspf') +
-           TOMBR('/QSYS.LIB/JWOEHR.LIB/QDDSSRC.FILE/CFGUSERD.MBR') +
+           TOMBR('/QSYS.LIB/AISQLTKT.LIB/QDDSSRC.FILE/CFGUSERD.MBR') +
            MBROPT(*REPLACE)
-CRTDSPF FILE(AISQLTKT/CFGUSERD) SRCFILE(JWOEHR/QDDSSRC) SRCMBR(CFGUSERD) GENLVL(30)
+CRTDSPF FILE(AISQLTKT/CFGUSERD) SRCFILE(AISQLTKT/QDDSSRC) SRCMBR(CFGUSERD) GENLVL(30)
 
 # Repeat for all other display files...
 ```
@@ -435,7 +409,6 @@ src/admin/
 ├── README.md                      # This file
 ├── DESIGN.md                      # Architecture documentation
 ├── IMPLEMENTATION_PLAN.md         # Detailed implementation plan
-├── build.sh                       # Build script (bash)
 ├── Makefile                       # Build automation (make)
 │
 ├── dspf/                          # Display file sources
@@ -477,7 +450,7 @@ src/admin/
 2. Update the appropriate display file in `dspf/`
 3. Update the corresponding RPGLE program in `rpgle/`
 4. Update the corresponding SQL procedure in `sql/conf_update_*.sql`
-5. Recompile affected components using `make` or `build.sh`
+5. Recompile affected components using `make`
 
 ### Modifying Screen Layouts
 
