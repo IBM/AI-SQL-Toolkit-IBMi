@@ -7,12 +7,32 @@ sidebar:
 
 ## Examples
 
+### Settings
+
+Set the API key and project ID for the current job:
+
+```sql
+call aisqltkt.wx_setapikeyforjob('x');
+call aisqltkt.wx_setprojectidforjob('y');
+```
+
+Or save them for your user profile, so that every job uses them (this is what the `CFGWX` admin menu does):
+
+```sql
+call aisqltkt.wx_setapikeyforme('x');
+call aisqltkt.wx_setprojectidforme('y');
+call aisqltkt.wx_setregionforme('eu-de');
+```
+
+A job setting takes precedence over the user profile setting. `wx_setapikeyforjob` also discards the access token the job already has, so the next request uses the new key.
+
 ### Login
+
+There is no need to log in: `wx_generate_v1` gets an access token when the job has none, and gets a new one when the token has expired or is rejected.
+`wx_authenticate_v1()` is optional. It is useful to check that the API key works, because it returns `N` instead of an error.
 
 ```sql
 call aisqltkt.wx_logoutjob();
-call aisqltkt.wx_setapikeyforjob('x');
-call aisqltkt.wx_setprojectidforjob('y');
 
 -- Should return Y
 values aisqltkt.wx_ShouldGetNewToken();
@@ -23,6 +43,8 @@ values aisqltkt.wx_authenticate_v1();
 -- Should return N
 values aisqltkt.wx_ShouldGetNewToken();
 ```
+
+`call aisqltkt.wx_EnsureToken();` does the same, but signals SQLSTATE `38001` with the reason (for example no API key set, or the key was refused by IAM) instead of returning `N`.
 
 ### Generate
 
