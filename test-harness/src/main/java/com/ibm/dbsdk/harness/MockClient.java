@@ -160,6 +160,21 @@ public final class MockClient {
     }
 
     /**
+     * Get the newest requests the mock recorded for a service.
+     *
+     * @param _service
+     *            the service name: watsonx, ollama, openai, kafka, slack or twilio
+     * @param _limit
+     *            the most requests to return
+     * @return up to {@code _limit} recorded requests, oldest first
+     * @throws IOException
+     *             if the mock cannot be reached
+     */
+    public JsonNode recentRequests(final String _service, final int _limit) throws IOException {
+        return request("GET", "/mock/requests?service=" + _service + "&limit=" + _limit);
+    }
+
+    /**
      * Send a request to the mock and parse the JSON response.
      *
      * @param _method

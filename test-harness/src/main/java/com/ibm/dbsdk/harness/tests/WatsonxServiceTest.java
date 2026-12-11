@@ -66,31 +66,67 @@ final class WatsonxServiceTest extends ToolkitTest {
     }
 
     /**
-     * An invalid key must not authenticate. Whether the function returns N or raises an error is not documented, so either is accepted. Afterwards a new token is still needed and generate
-     * is refused (from the former test/a.sql).
+     * An invalid key must not authenticate: authenticate returns N, no token is stored, and generate signals 38001 with the HTTP status from IAM but without the key (from the former
+     * test/a.sql).
      *
      * @throws SQLException
-     *             if resetting the key fails
+     *             if a call fails
      */
     @Test
-    @DisplayName("authenticate does not succeed with an invalid API key")
+    @DisplayName("an invalid API key gives N from authenticate and 38001 from generate, with no token stored")
     void badApiKeyIsNotAuthenticated() throws SQLException {
-        call("wx_logoutJob()");
         call("wx_SetApiKeyForJob(" + STR + ")", "-BAD");
         try {
-            String result = null;
-            try {
-                result = authenticate();
-            } catch (final SQLException _e) {
-                result = "error: " + _e.getMessage();
-            }
-            assertFalse("Y".equals(result), "authentication with an invalid key returned Y");
+            assertEquals("N", authenticate());
             assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a failed authentication must not store a token");
-            assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
+            final SQLException e = assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
+            assertTrue(e.getMessage().contains("HTTP 400"), e.getMessage());
+            assertFalse(e.getMessage().contains("-BAD"), "the message must not contain the API key: " + e.getMessage());
+            assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a failed generate must not store a token");
         } finally {
             call("wx_SetApiKeyForJob(" + STR + ")", API_KEY);
-            call("wx_logoutJob()");
         }
+    }
+
+    /**
+     * generate needs no earlier call to authenticate: with no token it logs in first, so the mock sees the token request and then the generation request.
+     *
+     * @throws Exception
+     *             if a call or the mock inspection fails
+     */
+    @Test
+    @DisplayName("generate logs in by itself when the job has no token")
+    void generateLogsInByItself() throws Exception {
+        call("wx_logoutJob()");
+        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
+        assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+        final JsonNode requests = recentRequests("watsonx", 2);
+        assertEquals(2, requests.size(), requests.toString());
+        assertEquals("/identity/token", requests.get(0).path("path").asText());
+        assertEquals("/ml/v1/text/generation", requests.get(1).path("path").asText());
+        assertEquals(200, requests.get(1).path("response").path("status").asInt());
+    }
+
+    /**
+     * A token that watsonx.ai rejects (revoked, or expired earlier than the job thought) is replaced and the request repeated once, so the caller does not notice.
+     *
+     * @throws Exception
+     *             if a call or the mock inspection fails
+     */
+    @Test
+    @DisplayName("generate replaces a token that watsonx.ai rejects and retries once")
+    void generateRecoversFromStaleToken() throws Exception {
+        call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "stale-token", Integer.valueOf(3600));
+        assertEquals("Mock watsonx response from " + DEFAULT_MODEL + ": Hello world", value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello world"));
+        assertFalse("stale-token".equals(value("aisqltkt.wx_JobBearerToken")), "the stale token should have been replaced");
+        assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+        final JsonNode requests = recentRequests("watsonx", 3);
+        assertEquals(3, requests.size(), requests.toString());
+        assertEquals("/ml/v1/text/generation", requests.get(0).path("path").asText());
+        assertEquals(401, requests.get(0).path("response").path("status").asInt());
+        assertEquals("/identity/token", requests.get(1).path("path").asText());
+        assertEquals("/ml/v1/text/generation", requests.get(2).path("path").asText());
+        assertEquals(200, requests.get(2).path("response").path("status").asInt());
     }
 
     /**
@@ -183,10 +219,18 @@ final class WatsonxServiceTest extends ToolkitTest {
         assertTrue(found, "the default model should be listed");
     }
 
+    /**
+     * A failed generation signals 38002 with the HTTP status and watsonx.ai's own error text, and is not retried.
+     *
+     * @throws Exception
+     *             if a call or the mock inspection fails
+     */
     @Test
-    @DisplayName("generate with an unknown model signals SQLSTATE 38002")
-    void unknownModelSignals38002() throws SQLException {
+    @DisplayName("generate with an unknown model signals SQLSTATE 38002 with the HTTP status")
+    void unknownModelSignals38002() throws Exception {
         assertEquals("Y", authenticate());
-        assertSqlState("38002", () -> value("aisqltkt.wx_generate_v1(" + STR + ", model_id => " + STR + ")", "Hi", "nobody/no-such-model"));
+        final SQLException e = assertSqlState("38002", () -> value("aisqltkt.wx_generate_v1(" + STR + ", model_id => " + STR + ")", "Hi", "nobody/no-such-model"));
+        assertTrue(e.getMessage().contains("HTTP 404"), e.getMessage());
+        assertEquals(404, lastRequest("watsonx").path("response").path("status").asInt());
     }
 }

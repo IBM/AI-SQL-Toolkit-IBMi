@@ -75,7 +75,10 @@ final class ConfTest extends ToolkitTest {
             new Setting("twilio_setauthtokenforme", "twilio_getauthtoken", "twilio_authtoken", "conf-auth-token"),
             new Setting("twilio_setbaseurlforme", "twilio_getbaseurl", "twilio_baseurl", "http://conf-twilio.example:8080"),
             new Setting("wx_SetIamBaseUrlForMe", "wx_GetIamBaseUrl", "wx_iam_baseurl", "watsonx_iam_baseurl", "http://conf-iam.example:8080"),
-            new Setting("wx_SetMlBaseUrlForMe", "wx_GetMlBaseUrl", "wx_ml_baseurl", "watsonx_ml_baseurl", "http://conf-ml.example:8080"));
+            new Setting("wx_SetMlBaseUrlForMe", "wx_GetMlBaseUrl", "wx_ml_baseurl", "watsonx_ml_baseurl", "http://conf-ml.example:8080"),
+            new Setting("wx_SetApiKeyForMe", "wx_GetApiKey", "wx_apikey", "watsonx_apikey", "conf-wx-key"),
+            new Setting("wx_SetProjectIdForMe", "wx_GetProjectId", "wx_projectid", "watsonx_projectid", "conf-wx-project"),
+            new Setting("wx_SetRegionForMe", "wx_GetRegion", "wx_region", "watsonx_region", "conf-region"));
         //@formatter:on
     }
 
@@ -243,6 +246,108 @@ final class ConfTest extends ToolkitTest {
             }));
         }
         return tests;
+    }
+
+    /**
+     * For the watsonx API key, project ID and region the value used is the first one set: the argument, then the job setting, then the CONF value, then the default (none for the key and the
+     * project, us-south for the region). A blank job setting counts as not set.
+     *
+     * @return one dynamic test per setting
+     */
+    @TestFactory
+    @DisplayName("watsonx API key, project ID and region: argument, then job, then CONF, then default")
+    List<DynamicTest> watsonxSettingPrecedence() {
+        final List<DynamicTest> tests = new ArrayList<DynamicTest>();
+        tests.add(DynamicTest.dynamicTest("wx_GetApiKey", () -> assertWatsonxPrecedence("ApiKey", null)));
+        tests.add(DynamicTest.dynamicTest("wx_GetProjectId", () -> assertWatsonxPrecedence("ProjectId", null)));
+        tests.add(DynamicTest.dynamicTest("wx_GetRegion", () -> assertWatsonxPrecedence("Region", "us-south")));
+        return tests;
+    }
+
+    /**
+     * Check the order of precedence for one of the watsonx settings.
+     *
+     * @param _name
+     *            ApiKey, ProjectId or Region
+     * @param _default
+     *            the value when nothing is set, or null for none
+     * @throws SQLException
+     *             if a call fails
+     */
+    private void assertWatsonxPrecedence(final String _name, final String _default) throws SQLException {
+        final String getter = "aisqltkt.wx_Get" + _name;
+        final String forJob = "wx_Set" + _name + "ForJob(" + STR + ")";
+        final String forMe = "wx_Set" + _name + "ForMe(" + STR + ")";
+        call(forMe, "conf-value");
+        call(forJob, "job-value");
+        try {
+            assertEquals("arg-value", value(getter + "(" + STR + ")", "arg-value"), "argument");
+            assertEquals("job-value", value(getter + "()"), "job setting");
+            call(forJob, "  ");
+            assertEquals("conf-value", value(getter + "()"), "a blank job setting counts as not set");
+            call(forJob, (Object) null);
+            assertEquals("conf-value", value(getter + "()"), "CONF value");
+            call(forMe, (Object) null);
+            assertEquals(_default, value(getter + "()"), "default");
+            call(forMe, "  ");
+            assertEquals(_default, value(getter + "()"), "a blank CONF value counts as not set");
+        } finally {
+            call(forJob, (Object) null);
+            call(forMe, (Object) null);
+        }
+    }
+
+    /**
+     * An API key saved with wx_SetApiKeyForMe is what wx_authenticate_v1 uses when the job has no key of its own. The mock accepts any key but "bad" ones, so Y can only come from the CONF key.
+     *
+     * @throws SQLException
+     *             if a call fails
+     */
+    @Test
+    @DisplayName("wx_authenticate_v1 uses the API key saved with wx_SetApiKeyForMe")
+    void authenticateUsesConfApiKey() throws SQLException {
+        call("wx_SetIamBaseUrlForJob(" + STR + ")", mockBaseUrl());
+        call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
+        try {
+            call("wx_SetApiKeyForMe(" + STR + ")", (Object) null);
+            assertEquals("N", value("aisqltkt.wx_authenticate_v1()"), "no key anywhere");
+            call("wx_SetApiKeyForMe(" + STR + ")", "harness-api-key");
+            assertEquals("Y", value("aisqltkt.wx_authenticate_v1()"), "key from CONF");
+            assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+        } finally {
+            call("wx_SetApiKeyForMe(" + STR + ")", (Object) null);
+            call("wx_SetIamBaseUrlForJob(" + STR + ")", (Object) null);
+            call("wx_logoutJob()");
+        }
+    }
+
+    /**
+     * With the API key, project ID and region saved with the *forme setters and nothing set for the job, wx_generate_v1 works at once: it logs in with the CONF key and sends the CONF project.
+     *
+     * @throws Exception
+     *             if a call or the mock inspection fails
+     */
+    @Test
+    @DisplayName("wx_generate_v1 works from the API key and project saved with the *forme setters")
+    void generateUsesConfCredentials() throws Exception {
+        call("wx_SetIamBaseUrlForJob(" + STR + ")", mockBaseUrl());
+        call("wx_SetMlBaseUrlForJob(" + STR + ")", mockBaseUrl());
+        db().execute("set aisqltkt.wx_apiVersion = '2023-07-07'");
+        call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
+        call("wx_SetProjectIdForJob(" + STR + ")", (Object) null);
+        try {
+            call("wx_SetApiKeyForMe(" + STR + ")", "harness-api-key");
+            call("wx_SetProjectIdForMe(" + STR + ")", "conf-project");
+            call("wx_logoutJob()");
+            assertTrue(value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello").startsWith("Mock watsonx response"));
+            assertEquals("conf-project", lastRequestJson("watsonx").path("project_id").asText());
+        } finally {
+            call("wx_SetApiKeyForMe(" + STR + ")", (Object) null);
+            call("wx_SetProjectIdForMe(" + STR + ")", (Object) null);
+            call("wx_SetIamBaseUrlForJob(" + STR + ")", (Object) null);
+            call("wx_SetMlBaseUrlForJob(" + STR + ")", (Object) null);
+            call("wx_logoutJob()");
+        }
     }
 
     @Test

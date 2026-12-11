@@ -11,22 +11,31 @@ import { Aside, LinkButton } from '@astrojs/starlight/components';
 ### Usage note regarding model gateway
 IBM Cloud data platform now has a model gateway which should be generally preferred over the classic watsonx.ai approach enabled here.
 For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/analyze-data/fm-model-gateway-overview.html?context=wx&audience=wdp&locale=en
-#### **Function:** `wx_generate_v1`
+#### **Function:** `watsonx_generate_v1`
 **Description:** calls a large language model in [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to generate a response based on the input message.
+It logs in by itself: the API key (`wx_GetApiKey`) is used to get an access token when the job
+has none, and a new token is requested if the old one has expired or is rejected, so there is no need to
+call `wx_authenticate_v1` first. The project ID is returned by `wx_GetProjectId`.
 **Input parameters:**
 - `TEXT` (required): The prompt text for the LLM.
 - `MODEL_ID` (optional): The watsonx model ID to use (default: `meta-llama/llama-2-13b-chat`).
 - `PARAMETERS` (optional): Extra parameters to the watsonx generation APIs.
 
-**Return type:** 
+**Return type:**
 - `varchar(10000) ccsid 1208`
 
 **Return value:**
 - The generated text
+
+**Errors:**
+- SQLSTATE `38001` if no access token could be obtained, for example because no API key is set
+  or IAM rejects it (see `wx_EnsureToken`).
+- SQLSTATE `38002` if watsonx.ai does not return generated text. The message has the HTTP status
+  and the error reported by watsonx.ai, and the response is written to the job log.
 ----
 ## Model list 
 
-#### **Function:** `wx_getmodels_v1`
+#### **Function:** `watsonx_getmodels_v1`
 
 **Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API.
 
@@ -36,7 +45,7 @@ For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/ana
 - `MODEL_ID` (optional): The watsonx model ID to use (default: `meta-llama/llama-2-13b-chat`).
 - `PARAMETERS` (optional): Extra parameters to the watsonx generation APIs.
 
-**Return type:** 
+**Return type:**
 - Result set with the following columns:
    - `model_id`: The model ID.
    - `label`: The model label.
@@ -48,20 +57,123 @@ For more information see https://dataplatform.cloud.ibm.com/docs/content/wsj/ana
 ----
 ## Authorization functions
 
-#### **Function:** `wx_authenticate_v1`
-**Description:** authenticates to the watsonx service and acquires an access token.
-The token is requested from the IAM base URL returned by `wx_GetIamBaseUrl` (by default
-`https://iam.cloud.ibm.com`).
+Logging in is automatic: `wx_generate_v1` gets an access token when it needs one, and gets a new one
+when the old one has expired or IBM Cloud rejects it. The functions below are only needed to
+check the API key in advance, or to get a token explicitly.
+#### **Procedure:** `wx_EnsureToken`
 
-**Return type:** 
+**Description:** Makes sure the current job has a valid watsonx access token. If it has none, or
+it is about to expire, a new one is requested from the IAM base URL returned by `wx_GetIamBaseUrl`
+(by default `https://iam.cloud.ibm.com`), using the API key returned by `wx_GetApiKey`.
+
+**Errors:**
+- SQLSTATE `38001` if no token could be obtained: no API key is set, IAM refused the key, or IAM
+  could not be reached or sent a response that was not understood. The message says which. No
+  token is kept, and the message never contains the API key.
+#### **Function:** `wx_authenticate_v1`
+
+**Description:** Gets a watsonx access token if the job does not already have a valid one (see
+`wx_EnsureToken`). Calling this function is optional, because `wx_generate_v1` does it as needed.
+It is useful to check that the API key works, and unlike `wx_EnsureToken` it reports a
+failure as `N` instead of an error.
+
+**Return type:**
 - `char(1) ccsid 1208`
 
 **Return value:**
-- Either `Y` or `N`, depending on whether the authentication was successful.
-
-
+- Either `Y` or `N`, depending on whether the job now has a valid token.
 ----
 ## Utility functions
+### API key, project and region
+
+The watsonx functions need an IBM Cloud API key and a watsonx.ai project ID, and use a region
+(default `us-south`). Each value used is the first one that is set: the function argument, then
+the job setting (`...ForJob`), then the user profile setting (`...ForMe`, which is also what the
+`CFGWX` admin menu saves), then the default. An empty value counts as not set.
+
+Once the API key and project ID are set, `wx_generate_v1` can be called straight away: it gets and
+renews its own access token as needed.
+#### **Function:** `wx_GetApiKey`
+
+**Description:** Gets the watsonx API key that `wx_authenticate_v1` uses to get an access token.
+
+**Input parameters:**
+- `APIKEY` (optional): An API key to return instead of the configured one.
+
+**Return type:**
+- `varchar(100) ccsid 1208`
+
+**Return value:**
+- The API key, or NULL if none is set. There is no default.
+#### **Procedure:** `wx_SetApiKeyForJob`
+
+**Description:** Sets the watsonx API key to be used for the current job. Any access token the
+job already has is discarded, so the next request uses the new key.
+
+**Input parameters:**
+- `APIKEY` (required): The API key. NULL clears the job setting, so the user profile setting
+  applies.
+#### **Procedure:** `wx_SetApiKeyForMe`
+
+**Description:** Sets the watsonx API key to be used for the current user profile (persists
+across jobs).
+
+**Input parameters:**
+- `APIKEY` (required): The API key. NULL clears the user profile setting.
+#### **Function:** `wx_GetProjectId`
+
+**Description:** Gets the watsonx.ai project ID that `wx_generate_v1` sends with each request.
+
+**Input parameters:**
+- `PROJECTID` (optional): A project ID to return instead of the configured one.
+
+**Return type:**
+- `varchar(100) ccsid 1208`
+
+**Return value:**
+- The project ID, or NULL if none is set. There is no default.
+#### **Procedure:** `wx_SetProjectIdForJob`
+
+**Description:** Sets the watsonx project ID to be used for the current job.
+
+**Input parameters:**
+- `PROJECTID` (required): The project ID. NULL clears the job setting, so the user profile
+  setting applies.
+#### **Procedure:** `wx_SetProjectIdForMe`
+
+**Description:** Sets the watsonx project ID to be used for the current user profile (persists
+across jobs).
+
+**Input parameters:**
+- `PROJECTID` (required): The project ID. NULL clears the user profile setting.
+#### **Function:** `wx_GetRegion`
+
+**Description:** Gets the IBM Cloud region of the watsonx.ai service, which `wx_GetMlBaseUrl`
+uses to build the default service URL.
+
+**Input parameters:**
+- `REGION` (optional): A region to return instead of the configured one.
+
+**Return type:**
+- `varchar(16) ccsid 1208`
+
+**Return value:**
+- The region, e.g. `eu-de`. Defaults to `us-south`.
+#### **Procedure:** `wx_SetRegionForJob`
+
+**Description:** Sets the IBM Cloud region to be used for the current job.
+
+**Input parameters:**
+- `REGION` (required): The region, e.g. `eu-de`. NULL clears the job setting, so the user
+  profile setting or the default applies.
+#### **Procedure:** `wx_SetRegionForMe`
+
+**Description:** Sets the IBM Cloud region to be used for the current user profile (persists
+across jobs).
+
+**Input parameters:**
+- `REGION` (required): The region, e.g. `eu-de`. NULL clears the user profile setting, so the
+  default applies.
 ### Service locations
 
 By default the watsonx functions call IBM Cloud: `https://iam.cloud.ibm.com` for access tokens
@@ -71,8 +183,8 @@ that is set: the function argument, then the job setting (`...ForJob`), then the
 setting (`...ForMe`), then the default.
 #### **Function:** `wx_GetIamBaseUrl`
 
-**Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate_v1` calls
-to get an access token.
+**Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_EnsureToken` (and so
+`wx_authenticate_v1` and `wx_generate_v1`) calls to get an access token.
 
 **Input parameters:**
 - `BASEURL` (optional): A base URL to return instead of the configured one.
@@ -110,7 +222,7 @@ to get an access token.
 
 **Return value:**
 - The base URL without a trailing `/`. Defaults to `https://<region>.ml.cloud.ibm.com`, where
-  `<region>` is the value of `aisqltkt.wx_region`.
+  `<region>` is the value returned by `wx_GetRegion`.
 #### **Procedure:** `wx_SetMlBaseUrlForJob`
 
 **Description:** Sets the watsonx.ai base URL to be used for the current job.
@@ -126,18 +238,6 @@ across jobs).
 **Input parameters:**
 - `BASEURL` (required): The base URL, e.g. `https://us-south.ml.cloud.ibm.com`. NULL clears the user
   profile setting, so the default applies.
-#### **Function:** `watsonx_SetApiKeyForJob`
-
-**Description:** Sets the watsonx API key to be used for the current job
-
-**Input parameters:**
-- `APIKEY` (required): The API key.
-#### **Function:** `watsonx_SetProjectIdForJob`
-
-**Description:** Sets the watsonx project ID to be used for the current job
-
-**Input parameters:**
-- `PROJECTID` (required): The project ID.
 #### **Function:** `watsonx_logoutJob`
 
 **Description:** Log out from teh current job.

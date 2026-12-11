@@ -1,6 +1,7 @@
 package com.ibm.dbsdk.harness.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -93,11 +94,86 @@ final class WatsonxTest extends ToolkitTest {
         }
     }
 
+    /**
+     * With no API key anywhere there is nothing to log in with, so generate signals 38001 and says what to do. The key can also come from the user's CONF row, so the test is skipped if that
+     * has one.
+     *
+     * @throws SQLException
+     *             if a call fails
+     */
     @Test
-    @DisplayName("generate without a token signals SQLSTATE 38001")
-    void generateWithoutTokenSignals38001() throws SQLException {
+    @DisplayName("generate with no API key set signals SQLSTATE 38001")
+    void generateWithoutApiKeySignals38001() throws SQLException {
+        final List<Map<String, String>> rows = db().queryRows("select watsonx_apikey from aisqltkt.conf where usrprf = current_user");
+        final String confKey = rows.isEmpty() ? null : rows.get(0).get("WATSONX_APIKEY");
+        assumeTrue(null == confKey || confKey.trim().isEmpty(), "this user's CONF row sets a watsonx API key, so 'no key' cannot be observed");
+        call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
         call("wx_logoutJob()");
-        assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello"));
+        final SQLException e = assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello"));
+        assertTrue(e.getMessage().contains("No watsonx API key is set"), e.getMessage());
+        assertEquals("N", value("aisqltkt.wx_authenticate_v1()"), "authenticate reports a missing key as N");
+    }
+
+    /**
+     * The API key, project ID and region getters prefer an explicit argument over the job setting.
+     *
+     * @throws SQLException
+     *             if a call fails
+     */
+    @Test
+    @DisplayName("API key, project ID and region getters prefer an argument over the job setting")
+    void credentialArgumentsOverrideJobSettings() throws SQLException {
+        call("wx_SetApiKeyForJob(" + STR + ")", "job-key");
+        call("wx_SetProjectIdForJob(" + STR + ")", "job-project");
+        call("wx_SetRegionForJob(" + STR + ")", "job-region");
+        try {
+            assertEquals("arg-key", value("aisqltkt.wx_GetApiKey(" + STR + ")", "arg-key"));
+            assertEquals("arg-project", value("aisqltkt.wx_GetProjectId(" + STR + ")", "arg-project"));
+            assertEquals("arg-region", value("aisqltkt.wx_GetRegion(" + STR + ")", "arg-region"));
+            assertEquals("job-key", value("aisqltkt.wx_GetApiKey()"));
+            assertEquals("job-project", value("aisqltkt.wx_GetProjectId()"));
+            assertEquals("job-region", value("aisqltkt.wx_GetRegion()"));
+        } finally {
+            call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
+            call("wx_SetProjectIdForJob(" + STR + ")", (Object) null);
+            call("wx_SetRegionForJob(" + STR + ")", (Object) null);
+        }
+    }
+
+    /**
+     * With no region configured anywhere, the region is us-south. Skipped if the user's CONF row sets another region.
+     *
+     * @throws SQLException
+     *             if a call fails
+     */
+    @Test
+    @DisplayName("the region defaults to us-south")
+    void regionDefaultsToUsSouth() throws SQLException {
+        final List<Map<String, String>> rows = db().queryRows("select watsonx_region from aisqltkt.conf where usrprf = current_user");
+        final String confRegion = rows.isEmpty() ? null : rows.get(0).get("WATSONX_REGION");
+        assumeTrue(null == confRegion || confRegion.trim().isEmpty() || "us-south".equals(confRegion.trim()), "this user's CONF row sets a watsonx region, so the default cannot be observed");
+        call("wx_SetRegionForJob(" + STR + ")", (Object) null);
+        assertEquals("us-south", value("aisqltkt.wx_GetRegion()"));
+        call("wx_SetRegionForJob(" + STR + ")", "  ");
+        assertEquals("us-south", value("aisqltkt.wx_GetRegion()"), "a blank region counts as not set");
+        call("wx_SetRegionForJob(" + STR + ")", (Object) null);
+    }
+
+    /**
+     * Changing the API key must not leave a token for the previous key in use.
+     *
+     * @throws SQLException
+     *             if a call fails
+     */
+    @Test
+    @DisplayName("SetApiKeyForJob discards the cached token")
+    void setApiKeyDiscardsToken() throws SQLException {
+        call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "harness-token", Integer.valueOf(3600));
+        assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+        call("wx_SetApiKeyForJob(" + STR + ")", "another-key");
+        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "after the key changed");
+        assertNull(value("aisqltkt.wx_JobBearerToken"));
+        call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
     }
 
     /**
