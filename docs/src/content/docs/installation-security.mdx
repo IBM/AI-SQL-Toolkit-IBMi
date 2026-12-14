@@ -1,0 +1,71 @@
+---
+title: Installation and security
+description: How to install the toolkit securely - owner profile, ownership, grants, library authority and uninstall
+sidebar:
+    order: 1
+---
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Scripts not yet tested">The scripts on this page are in the [`install/` directory](https://github.com/IBM/AI-SQL-Toolkit-IBMi/tree/main/install). They have been reviewed but not yet run on a live system.</Aside>
+
+## What is stored and why it matters
+
+The table `AISQLTKT.CONF` holds one row per user, including that user's **API keys** (watsonx, OpenAI-compatible, Twilio, Slack and others).
+
+<Aside type="danger" title="API keys are stored in plain text">The key columns are not encrypted. Row access control (see below) limits who can read them, but anyone with the authority to bypass or change that control, or with access to a save of the library, can read them.</Aside>
+
+Row access control (`src/conf_rcac.sql`) makes each user see and change **only their own row**. The one exception is the profile named `AISQLTKT`, which sees all rows.
+
+## Install order
+
+1. **Create the owner profile**, before building. The profile `AISQLTKT` cannot sign on, has no special authorities and is `*EXCLUDE` to `*PUBLIC`. Run `01_create_owner_profile.sql`.
+2. **Build** the toolkit with `gmake` (see the [home page](/AI-SQL-Toolkit-IBMi/#installation)).
+3. **Make `AISQLTKT` the owner** of the library, the `CONF` table and the programs. Run `02_set_ownership.sql`. Run it again after every rebuild, because `CREATE OR REPLACE` can make the building user the owner again.
+4. **Grant access** to the people who need it:
+    - `03_grant_users.sql` for ordinary users. Edit `v_grantee` first.
+    - `03b_grant_admins.sql` for administrators only. Edit `v_grantee` first.
+5. **Tighten the library**. Run `04_secure_library.sql`. This changes `*PUBLIC` on the library from `*CHANGE` to `*USE`.
+
+Run each script with:
+
+```sh
+RUNSQLSTM SRCSTMF('install/<script>.sql') COMMIT(*NONE) NAMING(*SQL)
+```
+
+The installing user needs `*ALLOBJ`, `*SECADM` and the `QIBM_DB_SECADM` function usage authority.
+
+## Users and administrators
+
+| | Ordinary users | Administrators |
+|---|---|---|
+| Use the toolkit functions and procedures | Yes | Yes |
+| Read and change their own `CONF` row | Yes | Yes |
+| Run `CONF_GET_USER`, `CONF_LIST_USERS`, `CONF_UPDATE_*` | **No** | Yes |
+
+<Aside type="caution">The administrator procedures run with the authority of their owner, `AISQLTKT`, so they can read and change **every** user's API keys. Give `EXECUTE` on them only to a small, trusted group.</Aside>
+
+The scripts never grant anything to `*PUBLIC`. Do not grant `*PUBLIC` access to `CONF` or to the administrator procedures.
+
+## Upgrading
+
+When a routine is renamed, `CREATE OR REPLACE` does not remove the old one. After the change that added the `_v1` suffix, systems that were upgraded keep both the old and the new routines. This is intentional: the old routines keep working so you can compare them with the new ones.
+
+The old routines receive no fixes. The old names are:
+
+`KAFKA_PUBLISH`, `OLLAMA_GENERATE`, `OPENAI_COMPATIBLE_GENERATE`, `OPENAI_COMPATIBLE_GENERATE_JSON`, `OPENAI_COMPATIBLE_CHAT_GENERATE`, `JSON_OBJECT_UPDATE`, `PASE_CALL`, `SLACK_SENDMESSAGE`, `TWILIO_SENDSMS`, `WX_AUTHENTICATE`, `WX_GENERATE` and `WX_GETMODELS`.
+
+When nothing uses them any more, drop them yourself with `DROP SPECIFIC FUNCTION` (or `PROCEDURE` for `WX_GETMODELS`). There is no script that does this for you.
+
+## Uninstalling
+
+<Aside type="danger">Uninstalling deletes `CONF`, including every user's API keys. Save anything you need first. A saved copy also holds the keys in plain text, so protect it and delete it when done.</Aside>
+
+`90_uninstall.sql` drops the `AISQLTKT` library. Both of its confirmation settings default to `NO`, so a stray run does nothing. Set `v_confirm_drop_library` to `YES` to delete the library. Set `v_confirm_drop_profile` to `YES` as well to also delete the `AISQLTKT` profile.
+
+Leaving the profile in place is safe: it cannot sign on and owns nothing after the library is gone.
+
+## Known limitations
+
+- API keys are stored in plain text.
+- The SQL global variables in `AISQLTKT` are not moved to the owner profile by `02_set_ownership.sql`. They hold settings, not secrets.
+- The scripts have not yet been run against a live system, and the rule for who owns objects created under `NAMING(*SQL)` still needs a test run on the target system.

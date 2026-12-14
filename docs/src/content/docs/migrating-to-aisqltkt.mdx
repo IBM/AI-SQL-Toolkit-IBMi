@@ -41,7 +41,8 @@ They are lost when the job ends, so there is nothing to copy.
 
 <Aside type="note">
 `CONF` row access control also lets a user profile named after the schema see every row. That profile is now
-`AISQLTKT` (it was `DBSDK_V1`). Create it if you relied on it.
+`AISQLTKT` (it was `DBSDK_V1`). Create it with `install/01_create_owner_profile.sql`; see
+[Installation and security](/AI-SQL-Toolkit-IBMi/installation-security/).
 </Aside>
 
 ## 3. Update everything that calls the toolkit
@@ -52,7 +53,8 @@ Change `dbsdk_v1` to `aisqltkt` in:
 - CL programs and job descriptions that add the library to the library list (`ADDLIBLE`)
 - `CALL PGM(DBSDK_V1/CFGMENU)` becomes `CALL PGM(AISQLTKT/CFGMENU)` (the `CFG*` admin programs are built into the new schema by `src/admin/Makefile`)
 
-Other users and programs need authority to the new schema. `GRANT`s made on `DBSDK_V1` do not carry over.
+Other users and programs need authority to the new schema. `GRANT`s made on `DBSDK_V1` do not carry over. Use
+`install/03_grant_users.sql` for users and `install/03b_grant_admins.sql` for administrators.
 
 ## 4. Check and clean up
 

@@ -1,28 +1,18 @@
-# DBSDK Configuration Administration Application
+# AISQLTKT Configuration Administration Application
 
 ## Overview
 
 This is a 5250 green-screen application for administering the AISQLTKT configuration system. It provides a menu-driven interface for managing user configurations across multiple AI and integration services including WatsonX, Ollama, OpenAI Compatible, Kafka, Slack, and Twilio.
 
-### Note on historical files
-
-The following files are merely historical and may be removed at any time:
-
-- `FINAL_STATUS.MD`
-- `IMPLEMENTATION_PLAN.md`
-- `PLAN_SUMMARY.md`
-
-*N.B.* They may reference features which are not part of this project.
-
 ### Note on paths
 
-Parts of this document may reference specific paths that were used in development. The Makefile will use correct paths.
+Paths in this document are relative to the root of the repository. The Makefile will use correct paths.
 
 ## Features
 
 - **User Management**: Add, modify, delete, and list users in the configuration system
 - **Service Configuration**: Configure settings for 7 different AI/integration services
-- **Administrator-Only Access**: Secure access with *OWNER authority to bypass RCAC
+- **Administrator-Only Access**: The procedures run with the authority of their owner, `AISQLTKT`, which row access control lets see all rows (see [Security](#security))
 - **Menu-Driven Interface**: Easy navigation through intuitive 5250 screens
 - **Field Validation**: Input validation and error handling
 - **Database Integration**: Direct updates to AISQLTKT.CONF table
@@ -38,7 +28,8 @@ Parts of this document may reference specific paths that were used in developmen
 
 ### User Requirements
 
-- A user profile named `AISQLTKT` must exist on the system.
+- A user profile named `AISQLTKT` must exist on the system. Create it with `install/01_create_owner_profile.sql` **before** building. It is a locked-down profile that cannot sign on.
+- The procedures and programs built here must be **owned by `AISQLTKT`**. Run `install/02_set_ownership.sql` after building. If a person owns them instead, row access control shows them only that person's row and the administration screens will not work.
 - The administrator running this application must either:
   - Run the application directly as the `AISQLTKT` user
   - Have the ability to adopt the program owner's authority (if the programs are owned by `AISQLTKT`)
@@ -68,7 +59,7 @@ make SOURCE_LIB=MYLIB
 1. **Navigate to the admin directory:**
 
    ```bash
-   cd /home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin
+   cd src/admin
    ```
 
 2. **Build using Make (recommended):**
@@ -111,7 +102,7 @@ make rpgle VERBOSE=1  # Verbose output for RPGLE only
 
 ### Manual Installation
 
-If you prefer to build components individually, follow these steps (note that I've used my own user profile and own name in the examples, change to match your installation):
+If you prefer to build components individually, follow these steps. Run them from the root of the repository, and change the library and profile names to match your installation.
 
 #### Step 1: Create SQL Procedures
 
@@ -119,36 +110,36 @@ The SQL procedures have been modularized into separate files for better maintain
 
 ```bash
 # User management procedures
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_get_user.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_get_user.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_list_users.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_list_users.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
 # Service configuration procedures
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_watsonx.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_watsonx.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_ollama.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_ollama.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_openai.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_openai.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_kafka.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_kafka.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_slack.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_slack.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 
-RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_twilio.sql') +
+RUNSQLSTM SRCSTMF('src/admin/sql/conf_update_twilio.sql') +
           COMMIT(*NONE) +
           ERRLVL(21)
 ```
@@ -167,13 +158,13 @@ Compile each display file (with GENLVL(30) to allow warnings):
 
 ```bash
 # Main Menu
-CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGMENUD.dspf') +
+CPYFRMSTMF FROMSTMF('src/admin/dspf/CFGMENUD.dspf') +
            TOMBR('/QSYS.LIB/AISQLTKT.LIB/QDDSSRC.FILE/CFGMENUD.MBR') +
            MBROPT(*REPLACE)
 CRTDSPF FILE(AISQLTKT/CFGMENUD) SRCFILE(AISQLTKT/QDDSSRC) SRCMBR(CFGMENUD) GENLVL(30)
 
 # User Management
-CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGUSERD.dspf') +
+CPYFRMSTMF FROMSTMF('src/admin/dspf/CFGUSERD.dspf') +
            TOMBR('/QSYS.LIB/AISQLTKT.LIB/QDDSSRC.FILE/CFGUSERD.MBR') +
            MBROPT(*REPLACE)
 CRTDSPF FILE(AISQLTKT/CFGUSERD) SRCFILE(AISQLTKT/QDDSSRC) SRCMBR(CFGUSERD) GENLVL(30)
@@ -191,7 +182,7 @@ ADDLIBLE AISQLTKT
 
 # Main Menu
 CRTSQLRPGI OBJ(AISQLTKT/CFGMENU) +
-           SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGMENU.rpgle') +
+           SRCSTMF('src/admin/rpgle/CFGMENU.rpgle') +
            COMMIT(*NONE) +
            DBGVIEW(*SOURCE) +
            COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
@@ -203,7 +194,7 @@ CRTSQLRPGI OBJ(AISQLTKT/CFGMENU) +
 
 # User Management
 CRTSQLRPGI OBJ(AISQLTKT/CFGUSER) +
-           SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGUSER.rpgle') +
+           SRCSTMF('src/admin/rpgle/CFGUSER.rpgle') +
            COMMIT(*NONE) +
            DBGVIEW(*SOURCE) +
            COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
@@ -221,7 +212,7 @@ CRTSQLRPGI OBJ(AISQLTKT/CFGUSER) +
 - `CVTCCSID(*JOB)` handles UTF-8 (1208) source files
 - `SQLPATH(*LIBL)` uses library list to find SQL procedures
 - `DFTRDBCOL(AISQLTKT)` sets default collection for unqualified SQL names
-- `USRPRF(*OWNER)` allows programs to bypass RCAC for administration
+- `USRPRF(*OWNER)` runs the program with its owner's authority. This only gives access to all rows if the owner is `AISQLTKT`
 
 ## Usage
 
@@ -337,15 +328,17 @@ Options 2-7 allow you to configure specific services for a selected user:
 ### Administrator Access
 
 - Only authorized administrators should run this application
-- Programs use `USRPRF(*OWNER)` to bypass RCAC row-level security
+- The procedures and programs use `USRPRF(*OWNER)`. They see all rows of `CONF` only when owned by `AISQLTKT`, the profile named in the row access control rule (`src/conf_rcac.sql`)
 - This allows administrators to manage configurations for all users
+- The 8 procedures in `sql/` (`CONF_GET_USER`, `CONF_LIST_USERS`, `CONF_UPDATE_*`) can read and change **every** user's API keys. Grant `EXECUTE` on them only to administrators, with `install/03b_grant_admins.sql`. `install/03_grant_users.sql` deliberately leaves them out
+- See [Installation and security](../../docs/src/content/docs/installation-security.mdx)
 
 ### Password Fields
 
 Sensitive fields (API keys, secrets, tokens) are displayed as password fields:
 
 - Input is not echoed to the screen
-- Values are stored securely in the database
+- Values are stored in **plain text** in `AISQLTKT.CONF`; they are not encrypted. Access is limited by row access control and object authority, not by encryption
 
 ### Audit Trail
 
@@ -407,8 +400,6 @@ SELECT * FROM TABLE(QSYS2.MESSAGE_QUEUE_INFO(QUEUE_LIBRARY => 'QSYS', QUEUE_NAME
 ```text
 src/admin/
 ├── README.md                      # This file
-├── DESIGN.md                      # Architecture documentation
-├── IMPLEMENTATION_PLAN.md         # Detailed implementation plan
 ├── Makefile                       # Build automation (make)
 │
 ├── dspf/                          # Display file sources
@@ -464,13 +455,11 @@ src/admin/
 For issues or questions:
 
 1. Check the troubleshooting section above
-2. Review the DESIGN.md for architecture details
-3. Review the IMPLEMENTATION_PLAN.md for technical details
-4. Check job logs for specific error messages
+2. Check job logs for specific error messages
 
 ## License
 
-This application is part of the DBSDK project. See the main LICENSE file for details.
+This application is part of the AISQLTKT project. See the main LICENSE file for details.
 
 ## Version History
 

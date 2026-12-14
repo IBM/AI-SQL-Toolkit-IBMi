@@ -13,6 +13,7 @@ export default defineConfig({
 			],
 			sidebar: [
 				{ label: 'Home', link: '/' },
+				{ label: 'Installation and security', link: '/installation-security/' },
 				{ label: 'Migrating from dbsdk_v1', link: '/migrating-to-aisqltkt/' },
 				{
 					label: 'IBM watsonx',
