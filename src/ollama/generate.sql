@@ -31,7 +31,8 @@ begin
   
   declare http_options varchar(32400) ccsid 1208 default '{"ioTimeout":2000000}';
   set fullUrl = aisqltkt.ollama_getprotocol() concat '://' concat aisqltkt.ollama_getserver() concat ':' concat aisqltkt.ollama_getport() concat '/api/generate';
-  set payload = '' concat json_object('model': aisqltkt.ollama_getmodel(model_id), 'prompt': prompt, 'stream': false);
+  -- 'false' format json: the FALSE literal is not available before IBM i 7.5
+  set payload = '' concat json_object('model': aisqltkt.ollama_getmodel(model_id), 'prompt': prompt, 'stream': 'false' format json);
   
   select RESPONSE_MESSAGE, RESPONSE_HTTP_HEADER
   into response_message, response_header

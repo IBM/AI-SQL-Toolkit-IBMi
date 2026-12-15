@@ -38,7 +38,8 @@ begin
                         json_object('records': json_array(json_object('key': key, 'value':msgdata))),
                         http_options));
   set response_code = json_value(response_header, '$.HTTP_STATUS_CODE');
-  set apierr = json_value(response_message, '$.offsets[0].error');
+  -- Before IBM i 7.5 json_value returns the text 'null' for a JSON null instead of SQL NULL
+  set apierr = nullif(json_value(response_message, '$.offsets[0].error'), 'null');
   if(apierr is not null) then
     call systools.lprintf('Kafka publish returned error: ' concat apierr);
     return apierr;

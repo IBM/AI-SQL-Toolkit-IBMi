@@ -310,20 +310,20 @@ begin
   declare len integer;
   declare pos integer default 1;
   declare c character(1) ccsid 1208;
-  declare in_string boolean default false;
-  declare escaped boolean default false;
+  declare in_string smallint default 0;
+  declare escaped smallint default 0;
   declare curly_depth integer default 0;
   declare square_depth integer default 0;
   
   declare key_start integer default 0;
   declare key_end integer default 0;
   declare key_name varchar(1000) ccsid 1208;
-  declare skip_until_comma boolean default false;
+  declare skip_until_comma smallint default 0;
   declare keys_to_overwrite varchar(32000) ccsid 1208;
   
   declare item_start integer default 1;
   declare item_str varchar(32000) ccsid 1208;
-  declare has_overwrite_key boolean default false;
+  declare has_overwrite_key smallint default 0;
   declare closing integer default 0;
 
   -- 1. Handle NULL and empty cases
@@ -379,24 +379,24 @@ begin
   while (pos <= len) do
     set c = substring(clean_update, pos, 1);
     
-    if c = '\' and not escaped then
-      set escaped = true;
+    if c = '\' and escaped = 0 then
+      set escaped = 1;
     else
-      if not escaped then
+      if escaped = 0 then
         if c = '"' then
-          set in_string = not in_string;
+          set in_string = 1 - in_string;
           
-          if not skip_until_comma then
-            if in_string and curly_depth = 0 and square_depth = 0 then
+          if skip_until_comma = 0 then
+            if in_string = 1 and curly_depth = 0 and square_depth = 0 then
               set key_start = pos + 1;
-            elseif not in_string and curly_depth = 0 and square_depth = 0 then
+            elseif in_string = 0 and curly_depth = 0 and square_depth = 0 then
               set key_end = pos - 1;
               set key_name = substring(clean_update, key_start, key_end - key_start + 1);
               set keys_to_overwrite = keys_to_overwrite concat ',"' concat key_name concat '",';
-              set skip_until_comma = true;
+              set skip_until_comma = 1;
             end if;
           end if;
-        elseif not in_string then
+        elseif in_string = 0 then
           if c = '{' then
             set curly_depth = curly_depth + 1;
           elseif c = '}' then
@@ -406,11 +406,11 @@ begin
           elseif c = ']' then
             set square_depth = square_depth - 1;
           elseif c = ',' and curly_depth = 0 and square_depth = 0 then
-            set skip_until_comma = false;
+            set skip_until_comma = 0;
           end if;
         end if;
       end if;
-      set escaped = false;
+      set escaped = 0;
     end if;
     
     set pos = pos + 1;
@@ -428,39 +428,39 @@ begin
   set kept_base = '';
   set len = length(clean_base);
   set pos = 1;
-  set in_string = false;
-  set escaped = false;
+  set in_string = 0;
+  set escaped = 0;
   set curly_depth = 0;
   set square_depth = 0;
-  set skip_until_comma = false;
+  set skip_until_comma = 0;
   set item_start = 1;
-  set has_overwrite_key = false;
+  set has_overwrite_key = 0;
 
   while (pos <= len) do
     set c = substring(clean_base, pos, 1);
     
-    if c = '\' and not escaped then
-      set escaped = true;
+    if c = '\' and escaped = 0 then
+      set escaped = 1;
     else
-      if not escaped then
+      if escaped = 0 then
         if c = '"' then
-          set in_string = not in_string;
+          set in_string = 1 - in_string;
           
-          if not skip_until_comma then
-            if in_string and curly_depth = 0 and square_depth = 0 then
+          if skip_until_comma = 0 then
+            if in_string = 1 and curly_depth = 0 and square_depth = 0 then
               set key_start = pos + 1;
-            elseif not in_string and curly_depth = 0 and square_depth = 0 then
+            elseif in_string = 0 and curly_depth = 0 and square_depth = 0 then
               set key_end = pos - 1;
               set key_name = substring(clean_base, key_start, key_end - key_start + 1);
               if locate(',"' concat key_name concat '",', keys_to_overwrite) > 0 then
-                set has_overwrite_key = true;
+                set has_overwrite_key = 1;
               else
-                set has_overwrite_key = false;
+                set has_overwrite_key = 0;
               end if;
-              set skip_until_comma = true;
+              set skip_until_comma = 1;
             end if;
           end if;
-        elseif not in_string then
+        elseif in_string = 0 then
           if c = '{' then
             set curly_depth = curly_depth + 1;
           elseif c = '}' then
@@ -470,7 +470,7 @@ begin
           elseif c = ']' then
             set square_depth = square_depth - 1;
           elseif c = ',' and curly_depth = 0 and square_depth = 0 then
-            if not has_overwrite_key then
+            if has_overwrite_key = 0 then
               set item_str = trim(substring(clean_base, item_start, pos - item_start));
               if length(item_str) > 0 then
                 if length(kept_base) > 0 then
@@ -480,19 +480,19 @@ begin
               end if;
             end if;
             set item_start = pos + 1;
-            set skip_until_comma = false;
-            set has_overwrite_key = false;
+            set skip_until_comma = 0;
+            set has_overwrite_key = 0;
           end if;
         end if;
       end if;
-      set escaped = false;
+      set escaped = 0;
     end if;
     
     set pos = pos + 1;
   end while;
 
   -- Process the last item
-  if not has_overwrite_key then
+  if has_overwrite_key = 0 then
     set item_str = trim(substring(clean_base, item_start, len - item_start + 1));
     if length(item_str) > 0 then
       if length(kept_base) > 0 then
