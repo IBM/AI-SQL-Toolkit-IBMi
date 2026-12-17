@@ -1,6 +1,7 @@
 package com.ibm.dbsdk.harness.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.ibm.dbsdk.harness.HarnessConfig;
 
 /**
  * The watsonx functions that work without the network: parameter building, URL building, service base URLs, API key and project settings, and the bearer-token lifecycle. See
@@ -102,16 +102,17 @@ final class WatsonxTest extends ToolkitTest {
      *             if a call fails
      */
     @Test
-    @DisplayName("generate with no API key set signals SQLSTATE 38001")
+    @DisplayName("generate and authenticate with no API key set signal SQLSTATE 38001")
     void generateWithoutApiKeySignals38001() throws SQLException {
         final List<Map<String, String>> rows = db().queryRows("select watsonx_apikey from aisqltkt.conf where usrprf = current_user");
         final String confKey = rows.isEmpty() ? null : rows.get(0).get("WATSONX_APIKEY");
         assumeTrue(null == confKey || confKey.trim().isEmpty(), "this user's CONF row sets a watsonx API key, so 'no key' cannot be observed");
         call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
         call("wx_logoutJob()");
-        final SQLException e = assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello"));
-        assertTrue(e.getMessage().contains("No watsonx API key is set"), e.getMessage());
-        assertEquals("N", value("aisqltkt.wx_authenticate_v1()"), "authenticate reports a missing key as N");
+        final SQLException generateError = assertSqlState("38001", () -> value("aisqltkt.wx_generate_v1(" + STR + ")", "Hello"));
+        assertTrue(generateError.getMessage().contains("No watsonx API key is set"), generateError.getMessage());
+        final SQLException authenticateError = assertSqlState("38001", () -> value("aisqltkt.wx_authenticate_v1()"));
+        assertTrue(authenticateError.getMessage().contains("No watsonx API key is set"), authenticateError.getMessage());
     }
 
     /**
@@ -169,10 +170,9 @@ final class WatsonxTest extends ToolkitTest {
     @DisplayName("SetApiKeyForJob discards the cached token")
     void setApiKeyDiscardsToken() throws SQLException {
         call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "harness-token", Integer.valueOf(3600));
-        assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+        assertNotNull(value("aisqltkt.wx_JobBearerToken"));
         call("wx_SetApiKeyForJob(" + STR + ")", "another-key");
-        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "after the key changed");
-        assertNull(value("aisqltkt.wx_JobBearerToken"));
+        assertNull(value("aisqltkt.wx_JobBearerToken"), "after the key changed");
         call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
     }
 
@@ -200,8 +200,7 @@ final class WatsonxTest extends ToolkitTest {
      *             if a call fails
      */
     @Test
-    @Tag(HarnessConfig.TAG_KNOWN_ISSUE)
-    @DisplayName("GetUrl includes a version when wx_apiVersion is not set [known issue #49]")
+    @DisplayName("GetUrl includes a version when wx_apiVersion is not set")
     void getUrlIncludesVersionByDefault() throws SQLException {
         db().execute("set aisqltkt.wx_region = 'us-south'");
         db().execute("set aisqltkt.wx_apiVersion = NULL");
@@ -293,22 +292,22 @@ final class WatsonxTest extends ToolkitTest {
     }
 
     /**
-     * ShouldGetNewToken reflects logout, a fresh token, and a token inside the 60-second safety margin.
+     * SetBearerTokenForJob stores a token that authenticate then uses without calling IAM, and logout discards it.
      *
      * @throws SQLException
      *             if a call fails
      */
     @Test
-    @DisplayName("ShouldGetNewToken follows the bearer-token lifecycle")
+    @DisplayName("a stored token is used by authenticate until logout")
     void tokenLifecycle() throws SQLException {
         call("wx_logoutJob()");
-        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "after logout");
+        assertNull(value("aisqltkt.wx_JobBearerToken"), "after logout");
         call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "harness-token", Integer.valueOf(3600));
-        assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"), "with a token valid for an hour");
         assertEquals("harness-token", value("aisqltkt.wx_JobBearerToken"));
-        call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "short-token", Integer.valueOf(30));
-        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a token expiring within the 60-second margin");
+        assertEquals("Y", value("aisqltkt.wx_authenticate_v1()"), "a valid token needs no call to IAM");
+        assertEquals("harness-token", value("aisqltkt.wx_JobBearerToken"));
         call("wx_logoutJob()");
-        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "after logging out again");
+        assertNull(value("aisqltkt.wx_JobBearerToken"), "after logging out again");
+        assertNull(value("aisqltkt.wx_JobTokenExpires"));
     }
 }

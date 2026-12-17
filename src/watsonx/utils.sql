@@ -215,8 +215,8 @@ end;
 
 -- #### **Function:** `wx_GetIamBaseUrl`
 --
--- **Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_EnsureToken` (and so
--- `wx_authenticate_v1` and `wx_generate_v1`) calls to get an access token.
+-- **Description:** Gets the base URL of the IBM Cloud IAM service, which `wx_authenticate_v1` (and so
+-- `wx_generate_v1`) calls to get an access token.
 --
 -- **Input parameters:**
 -- - `BASEURL` (optional): A base URL to return instead of the configured one.
@@ -380,25 +380,10 @@ begin
   set aisqltkt.wx_JobTokenExpires = current timestamp + expires seconds - 60 seconds;
 end;
 
-create or replace function aisqltkt.wx_ShouldGetNewToken() 
-  returns char(1)
-begin
-  if (aisqltkt.wx_JobBearerToken is null) then
-    return 'Y';
-  end if;
-  if (aisqltkt.wx_JobTokenExpires is null) then
-    return 'Y';
-  end if;
-  if (current timestamp > aisqltkt.wx_JobTokenExpires) then
-    return 'Y';
-  end if;
-  return 'N';
-end;
-
--- #### **Function:** `watsonx_logoutJob`
--- 
--- **Description:** Log out from teh current job.
--- 
+-- #### **Procedure:** `wx_logoutJob`
+--
+-- **Description:** Discards the watsonx access token of the current job, so the next request logs in again.
+--
 create or replace procedure aisqltkt.wx_logoutJob()
   program type sub
   modifies sql data

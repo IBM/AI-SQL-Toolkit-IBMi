@@ -2,6 +2,7 @@ package com.ibm.dbsdk.harness.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -310,10 +311,10 @@ final class ConfTest extends ToolkitTest {
         call("wx_SetApiKeyForJob(" + STR + ")", (Object) null);
         try {
             call("wx_SetApiKeyForMe(" + STR + ")", (Object) null);
-            assertEquals("N", value("aisqltkt.wx_authenticate_v1()"), "no key anywhere");
+            assertSqlState("38001", () -> value("aisqltkt.wx_authenticate_v1()"));
             call("wx_SetApiKeyForMe(" + STR + ")", "harness-api-key");
             assertEquals("Y", value("aisqltkt.wx_authenticate_v1()"), "key from CONF");
-            assertEquals("N", value("aisqltkt.wx_ShouldGetNewToken()"));
+            assertNotNull(value("aisqltkt.wx_JobBearerToken"));
         } finally {
             call("wx_SetApiKeyForMe(" + STR + ")", (Object) null);
             call("wx_SetIamBaseUrlForJob(" + STR + ")", (Object) null);

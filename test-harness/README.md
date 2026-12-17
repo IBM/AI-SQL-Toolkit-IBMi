@@ -152,7 +152,7 @@ Exit status: `0` all tests passed, `1` at least one test failed, `2` usage or en
 | `kafka` | `kafka_publish` (stored records, explicit topic, no key, request envelope, errors) and configuration |
 | `slack` | `slack_sendmessage` (job webhook and explicit webhook) and configuration |
 | `twilio` | `twilio_sendsms` (status, request fields, errors) and configuration, including the base URL setting (`twilio_getbaseurl` and its setters) |
-| `watsonx` | `wx_authenticate`, `wx_generate` (default and explicit model, `parameters`, errors) and `wx_getmodels`; `parameters()`, `GetUrl`, the IAM and watsonx.ai base URL settings (`wx_GetIamBaseUrl`, `wx_GetMlBaseUrl` and their setters), API key and project settings, the token lifecycle (`wx_ShouldGetNewToken`, `wx_SetBearerTokenForJob`, `wx_logoutJob`), `wx_generate` logging in by itself, retrying once after a rejected token (HTTP 401) and signalling `38001` with no usable API key, and the API key, project ID and region getters (`wx_GetApiKey`, `wx_GetProjectId`, `wx_GetRegion`) with their setters |
+| `watsonx` | `wx_authenticate`, `wx_generate` (default and explicit model, `parameters`, errors) and `wx_getmodels`; `parameters()`, `GetUrl`, the IAM and watsonx.ai base URL settings (`wx_GetIamBaseUrl`, `wx_GetMlBaseUrl` and their setters), API key and project settings, the token lifecycle (`wx_SetBearerTokenForJob`, `wx_logoutJob`, reuse of a valid token and renewal of one about to expire), `wx_generate` logging in by itself, discarding a rejected token (HTTP 401) so the next call logs in again, and signalling `38001` with IAM's reason for a missing, invalid or unreachable API key, and the API key, project ID and region getters (`wx_GetApiKey`, `wx_GetProjectId`, `wx_GetRegion`) with their setters |
 | `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (24), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), the watsonx API key, project and region saved in `CONF` and used by `wx_authenticate` and `wx_generate`, and the `CONF_*` admin procedures |
 | `json` | `json_object_update`, using the cases formerly documented in `test/test_json_object_update.sql` |
 | `pase` | `pase_call` |
@@ -169,7 +169,6 @@ until the bug is fixed, and you can leave them out with `--skip known-issue`:
 | Test | Issue |
 | --- | --- |
 | Slack: error text is raised with SQLSTATE 38002 | #48 |
-| watsonx: `GetUrl` includes a version by default; `wx_generate` works without setting `wx_apiVersion` | #49 |
 | Twilio: `+` in E.164 numbers is preserved | #50 |
 | OpenAI-compatible: fractional `temperature`, `top_p` and penalties are sent unchanged, as JSON numbers (11 tests) | #52 |
 | Twilio: `twilio_sendsms` sends its Basic credentials over an `http` base URL, such as the mock (3 tests) | #54 |

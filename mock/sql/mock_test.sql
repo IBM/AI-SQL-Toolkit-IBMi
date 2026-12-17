@@ -119,14 +119,10 @@ call aisqltkt.wx_logoutJob();
 call aisqltkt.wx_SetApiKeyForJob('any-key');
 call aisqltkt.wx_SetProjectIdForJob('mock-project');
 
--- Expected: Y
-values aisqltkt.wx_ShouldGetNewToken();
--- Expected: Y
+-- Expected: Y (optional: wx_generate_v1 logs in by itself)
 values aisqltkt.wx_authenticate_v1();
--- Expected: N
-values aisqltkt.wx_ShouldGetNewToken();
 
--- Expected: Mock watsonx response from meta-llama/llama-2-13b-chat: Hello world
+-- Expected: Mock watsonx response from meta-llama/llama-3-3-70b-instruct: Hello world
 values aisqltkt.wx_generate_v1('Hello world');
 
 -- Expected: Mock watsonx response from ibm/granite-3-8b-instruct: Hi
@@ -136,7 +132,8 @@ values aisqltkt.wx_generate_v1('Hi', model_id => 'ibm/granite-3-8b-instruct',
 -- Expected: result set of 5 models
 call aisqltkt.wx_getmodels_v1();
 
--- Expected: N (keys starting with BAD/-BAD/invalid are rejected unless --watsonx-apikey is set)
+-- Expected: SQLSTATE 38001, "watsonx login failed: IAM returned HTTP 400: Provided API key could not be found."
+-- (keys starting with BAD/-BAD/invalid are rejected unless --watsonx-apikey is set)
 call aisqltkt.wx_logoutJob();
 call aisqltkt.wx_SetApiKeyForJob('-BAD');
 values aisqltkt.wx_authenticate_v1();
