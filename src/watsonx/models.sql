@@ -1,15 +1,13 @@
 -- ## Model list 
 --
--- #### **Function:** `watsonx_getmodels_v1`
+-- #### **Procedure:** `wx_getmodels_v1`
 --
 -- **Description:** Calls [watsonx.ai](https://www.ibm.com/products/watsonx-ai) to list available model ids for use with this API.
 --
 -- <Aside type="note">No authentication is needed for this function. </Aside>
 
 -- **Input parameters:**
--- - `TEXT` (required): The prompt text for the LLM.
--- - `MODEL_ID` (optional): The watsonx model ID to use (default: `meta-llama/llama-2-13b-chat`).
--- - `PARAMETERS` (optional): Extra parameters to the watsonx generation APIs.
+-- - None.
 --
 -- **Return type:**
 -- - Result set with the following columns:
