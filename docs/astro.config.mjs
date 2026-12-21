@@ -30,6 +30,11 @@ export default defineConfig({
 					collapsed: true
 				},
 				{
+					label: 'Google Gemini',
+					items: [{ autogenerate: { directory: 'gemini' } }],
+					collapsed: true
+				},
+				{
 					label: 'Kafka',
 					items: [{ autogenerate: { directory: 'kafka' } }],
 					collapsed: true

@@ -134,6 +134,8 @@ public final class AdminHandler extends ServiceHandler {
         endpoint(e, "openai", "POST", "{basepath}/completions", "Legacy completions (openai_compatible_generate_v1[_json])");
         endpoint(e, "openai", "POST", "{basepath}/chat/completions", "Chat completions (openai_compatible_chat_generate_v1)");
         endpoint(e, "openai", "GET", "{basepath}/models", "Model list");
+        endpoint(e, "gemini", "POST", "/v1beta/models/{model}:generateContent", "Generate (gemini_generate_v1)");
+        endpoint(e, "gemini", "GET", "/v1beta/models", "Model list (gemini_getmodels_v1)");
         endpoint(e, "kafka", "POST", "/topics/{topic}", "REST Proxy produce (kafka_publish_v1)");
         endpoint(e, "slack", "POST", "/services/{T}/{B}/{X}", "Incoming webhook (slack_sendmessage_v1)");
         endpoint(e, "twilio", "POST", "/2010-04-01/Accounts/{sid}/Messages.json", "Send SMS (twilio_sendsms_v1)");

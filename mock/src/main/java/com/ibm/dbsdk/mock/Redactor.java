@@ -23,7 +23,7 @@ final class Redactor {
 
     private static final Set<String> s_secretFields = new HashSet<String>(Arrays.asList("access_token", "refresh_token", "apikey", "api_key", "client_secret", "password", "authtoken", "token"));
 
-    private static final Set<String> s_secretHeaders = new HashSet<String>(Arrays.asList("authorization", "proxy-authorization", "x-api-key", "api-key"));
+    private static final Set<String> s_secretHeaders = new HashSet<String>(Arrays.asList("authorization", "proxy-authorization", "x-api-key", "api-key", "x-goog-api-key"));
 
     private Redactor() {
     }

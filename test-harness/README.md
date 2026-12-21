@@ -4,7 +4,7 @@ An end-to-end test suite for the `aisqltkt` SQL toolkit. It connects to Db2 for 
 [Mapepire JDBC driver](https://github.com/Mapepire-IBMi/mapepire-jdbc), calls the toolkit's SQL
 functions and procedures, and checks both what they return and what they actually sent over HTTP.
 
-The external services (Ollama, OpenAI-compatible endpoints, Kafka, Slack, Twilio, watsonx) are
+The external services (Ollama, OpenAI-compatible endpoints, Google Gemini, Kafka, Slack, Twilio, watsonx) are
 provided by the [dbsdk mock server](../mock), so the results are deterministic and no cloud
 accounts or API keys are needed.
 
@@ -149,11 +149,12 @@ Exit status: `0` all tests passed, `1` at least one test failed, `2` usage or en
 | --- | --- |
 | `openai` | `openai_compatible_generate`, `_generate_json` and `_chat_generate`, plus configuration. Every extended option is checked on the wire and, where the mock reacts to it, in the result: `temperature` (including 0), `max_tokens` (the reply is truncated and `finish_reason` is `length`), `top_p`, `n` (the number of choices), `presence_penalty`, `frequency_penalty`, `stop`, `seed`, `user`, `suffix`, `logprobs` and `model_id`. Also checked: the defaults that are sent, that unsupported options aren't forwarded, the `api_key` and `base_url` arguments, out-of-range values, HTTP errors, and the full-body fallback. For chat, only the options you pass are forwarded, which matters for Gemini. |
 | `ollama` | `ollama_generate` (default and explicit model, request shape, CCSID 1208 text, errors) and configuration |
+| `gemini` | `gemini_generate_v1` against the native `generateContent` API: the request shape (`contents`, the `x-goog-api-key` header, the model in the URL path, and no optional fields unless given), the mapping of every option to its `generationConfig`, `systemInstruction` and `safetySettings` field, the `model_id`, `api_key_` and `base_url` arguments, HTTP errors (SQLSTATE 38002), the full-body fallback, `gemini_getmodels_v1` (the model list), and configuration |
 | `kafka` | `kafka_publish` (stored records, explicit topic, no key, request envelope, errors) and configuration |
 | `slack` | `slack_sendmessage` (job webhook and explicit webhook) and configuration |
 | `twilio` | `twilio_sendsms` (status, request fields, errors) and configuration, including the base URL setting (`twilio_getbaseurl` and its setters) |
 | `watsonx` | `wx_authenticate`, `wx_generate` (default and explicit model, `parameters`, errors) and `wx_getmodels`; `parameters()`, `GetUrl`, the IAM and watsonx.ai base URL settings (`wx_GetIamBaseUrl`, `wx_GetMlBaseUrl` and their setters), API key and project settings, the token lifecycle (`wx_ShouldGetNewToken`, `wx_SetBearerTokenForJob`, `wx_logoutJob`), and `wx_generate` without a token |
-| `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (21), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), and the `CONF_*` admin procedures |
+| `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (24), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), and the `CONF_*` admin procedures |
 | `json` | `json_object_update`, using the cases formerly documented in `test/test_json_object_update.sql` |
 | `pase` | `pase_call` |
 

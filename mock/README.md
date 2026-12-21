@@ -53,6 +53,7 @@ java -jar dbsdk-mock-server-1.0.0-jar-with-dependencies.jar --openai-flavor gemi
 | `--watsonx-apikey <key>` | any | The only IBM Cloud API key IAM accepts |
 | `--openai-api-key <key>` | none | Bearer key the OpenAI-compatible endpoints require |
 | `--openai-flavor openai\|gemini` | `openai` | `gemini` returns 404 for the legacy `/completions` endpoint and rejects unknown chat request fields |
+| `--gemini-api-key <key>` | none | Value the native Gemini endpoint requires in the `x-goog-api-key` header |
 | `--twilio-auth-token <t>` | any | Twilio auth token |
 | `--token-ttl <seconds>` | `3600` | Lifetime of issued watsonx tokens. Set it low to test token expiry. |
 | `--max-recorded <n>` | `1000` | Number of requests kept for `/mock/requests` |
@@ -72,6 +73,8 @@ exercise failed authentication with a key like `-BAD`.
 | `ollama_generate_v1` | `POST /api/generate` | Streaming (NDJSON) and non-streaming. Also `GET /api/tags`. |
 | `openai_compatible_generate_v1`, `openai_compatible_generate_json_v1` | `POST {basepath}/completions` | Works under any base path. Validates `temperature`, `top_p`, `n`, penalties and `max_tokens`, and honours `n`, `max_tokens`, `stop`, `echo` and `stream`. |
 | `openai_compatible_chat_generate_v1` | `POST {basepath}/chat/completions` | Validates `messages`. In `gemini` flavor, unknown fields are rejected. |
+| `gemini_generate_v1` | `POST /v1beta/models/{model}:generateContent` | Native Gemini API. Validates `contents`. Honours `generationConfig.maxOutputTokens` (`finishReason` `MAX_TOKENS`) and `candidateCount`. Errors use Gemini's `{"error":{code,message,status}}` format. |
+| `gemini_getmodels_v1` | `GET /v1beta/models` | Fixed list of three models (two `generateContent` models and one embedding model). |
 | `kafka_publish_v1` | `POST /topics/{topic}` | Kafka REST Proxy v2. Records are stored and visible at `GET /mock/kafka`. |
 | `slack_sendmessage_v1` | `POST /services/{T}/{B}/{X}` | Plain-text `ok`, `no_text` or `invalid_payload`, like Slack |
 | `twilio_sendsms_v1` | `POST /2010-04-01/Accounts/{sid}/Messages.json` | Basic auth must use the account SID. Validates `To`, `From` and `Body`. |
@@ -117,8 +120,8 @@ values aisqltkt.openai_compatible_generate_v1('[[mock:reply={"ok":true}]]');
 | `POST /mock/reset` | Clear requests, issued tokens and Kafka topics |
 | `POST /mock/shutdown` | Stop the server. Scripts should use this to stop it: on IBM i the JVM runs in its own job, so signalling the `java` process may not end it. |
 
-Service names used for filtering are `watsonx`, `ollama`, `openai`, `kafka`, `slack` and
-`twilio`.
+Service names used for filtering are `watsonx`, `ollama`, `openai`, `gemini`, `kafka`, `slack`
+and `twilio`.
 
 ## watsonx and Twilio
 

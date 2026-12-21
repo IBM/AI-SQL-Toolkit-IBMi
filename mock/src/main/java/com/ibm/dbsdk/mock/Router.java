@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import com.ibm.dbsdk.mock.handlers.AdminHandler;
+import com.ibm.dbsdk.mock.handlers.GeminiHandler;
 import com.ibm.dbsdk.mock.handlers.KafkaHandler;
 import com.ibm.dbsdk.mock.handlers.OllamaHandler;
 import com.ibm.dbsdk.mock.handlers.OpenAiHandler;
@@ -22,6 +23,8 @@ import com.ibm.dbsdk.mock.handlers.WatsonxHandler;
 final class Router implements HttpHandler {
 
     private final AdminHandler m_admin;
+
+    private final GeminiHandler m_gemini;
 
     private final KafkaHandler m_kafka;
 
@@ -47,6 +50,7 @@ final class Router implements HttpHandler {
         m_state = _state;
         m_admin = new AdminHandler(_state);
         m_kafka = new KafkaHandler(_state);
+        m_gemini = new GeminiHandler(_state);
         m_ollama = new OllamaHandler(_state);
         m_openAi = new OpenAiHandler(_state);
         m_slack = new SlackHandler(_state);
@@ -154,6 +158,10 @@ final class Router implements HttpHandler {
         }
         if ("/topics".equals(_path) || _path.startsWith("/topics/")) {
             return m_kafka;
+        }
+        // Gemini native API; must be checked before the OpenAI suffix matching below
+        if ("/v1beta/models".equals(_path) || _path.startsWith("/v1beta/models/") && _path.endsWith(":generateContent")) {
+            return m_gemini;
         }
         // OpenAI-compatible endpoints live under a user-configurable base path, so match on the suffix
         if (_path.endsWith("/completions") || _path.endsWith("/models")) {

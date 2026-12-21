@@ -147,6 +147,10 @@ The `openai_compatible_generate_json_v1` function returns the complete API respo
 
 ## Chat Completions (Gemini and strict endpoints)
 
+:::tip
+For Google Gemini, the recommended route is the native `gemini_generate_v1` function, which uses Gemini's own `generateContent` API and supports Gemini-specific options. See the [Google Gemini](/AI-SQL-Toolkit-IBMi/gemini/usage/) documentation. The OpenAI-compatible route below remains available.
+:::
+
 ### Why `openai_compatible_generate_v1` does not work with Gemini
 
 `openai_compatible_generate_v1` (and `openai_compatible_generate_json_v1`) use the **legacy
