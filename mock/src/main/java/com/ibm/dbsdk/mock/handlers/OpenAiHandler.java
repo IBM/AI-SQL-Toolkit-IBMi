@@ -34,7 +34,7 @@ public final class OpenAiHandler extends ServiceHandler {
     /** Approximation of the request fields accepted by Gemini's OpenAI-compatible chat endpoint. */
     private static final Set<String> s_geminiChatFields = new HashSet<String>(Arrays.asList("model", "messages", "max_tokens", "max_completion_tokens", "temperature", "top_p", "n", "stop", "stream",
         "stream_options", "seed", "presence_penalty", "frequency_penalty", "response_format", "tools", "tool_choice", "reasoning_effort", "extra_body"));
-    private static final List<String> s_models = Arrays.asList("llama3", "gpt-4o-mini", "gemini-2.0-flash", "granite-3.3-8b-instruct");
+    private static final List<String> s_models = Arrays.asList("llama3", "gpt-4o-mini", "gemini-3.6-flash", "granite-3.3-8b-instruct");
     private static final Set<String> s_roles = new HashSet<String>(Arrays.asList("system", "developer", "user", "assistant", "tool", "function"));
 
     public OpenAiHandler(final MockState _state) {

@@ -471,10 +471,10 @@ class MockServerTest {
          */
         @Test
         void chatCompletions() throws IOException {
-            final String body = "{\"model\":\"gemini-2.0-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}";
+            final String body = "{\"model\":\"gemini-3.6-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}";
             final TestClient.Response r = m_client.postJson("/v1beta/openai/chat/completions", body);
             assertEquals(200, r.getStatus(), r.getBody());
-            assertEquals("Mock chat response from gemini-2.0-flash: Hello", r.json().at("/choices/0/message/content").asText());
+            assertEquals("Mock chat response from gemini-3.6-flash: Hello", r.json().at("/choices/0/message/content").asText());
         }
 
         @Test
