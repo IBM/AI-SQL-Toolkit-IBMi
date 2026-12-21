@@ -87,8 +87,10 @@ begin
 
   set failure = 'watsonx request failed (HTTP ' concat coalesce(trim(char(response_code)), '?') concat ')'
     concat coalesce(': ' concat error_message, '');
-  -- Log before signalling: SIGNAL ends the function
-  call systools.lprintf(substr(failure concat ' ' concat coalesce(response_message, ''), 1, 500));
+  -- Log before signalling: SIGNAL ends the function.
+  -- The text is cut after converting to CCSID 37, because a byte cut of UTF-8 text can split a
+  -- multi-byte character (SQL0191). lprintf takes at most 1000 bytes, and the job log keeps about 512.
+  call systools.lprintf(cast(failure concat ' ' concat coalesce(response_message, '') as varchar(800) ccsid 37));
   signal sqlstate '38002' set message_text = failure;
 
   return '*ERROR';
