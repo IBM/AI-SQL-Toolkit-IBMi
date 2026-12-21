@@ -1,11 +1,20 @@
 # Workflow for building and deploying the Astro site to GitHub Pages
 #
+# On pull_request (docs/** changes): only the build job runs, so broken docs
+# are caught before merge without touching the GitHub Pages deployment.
+# On push to main and workflow_dispatch: build then deploy as before.
+#
 name: Deploy Astro site to Pages
 
 on:
   # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
+
+  # Check docs builds on PRs that touch the docs directory
+  pull_request:
+    paths:
+      - "docs/**"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -61,6 +70,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
+    # Only deploy on push to main or manual dispatch — not on PRs
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     name: Deploy
     steps:
