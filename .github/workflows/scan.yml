@@ -99,10 +99,19 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: java
-          # autobuild is compatible with both "default setup" and "advanced"
-          # configurations in GitHub Code Scanning settings. build-mode:manual
-          # conflicts with the default setup when it is enabled on the repo.
-          build-mode: autobuild
+          # build-mode:none tells CodeQL not to auto-detect the build — we drive
+          # it ourselves below. This avoids the "cannot auto-detect a single build
+          # directory" error that autobuild hits when there are two sibling POMs
+          # (mock/ and test-harness/) with no root POM. It also avoids the
+          # "default setup enabled" conflict that build-mode:manual causes.
+          # To fully resolve that conflict, disable GitHub's default Code Scanning
+          # setup under Settings → Code security → Code scanning → Default setup.
+          build-mode: none
+
+      - name: Build for CodeQL
+        run: |
+          mvn -B --no-transfer-progress package -DskipTests -f mock/pom.xml
+          mvn -B --no-transfer-progress package -DskipTests -f test-harness/pom.xml
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
