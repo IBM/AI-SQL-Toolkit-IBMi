@@ -22,6 +22,11 @@ create or replace variable aisqltkt.openai_compatible_model        varchar(1000)
 create or replace variable aisqltkt.openai_compatible_apikey       varchar(8000) ccsid 1208 default NULL;
 create or replace variable aisqltkt.openai_compatible_basepath     varchar(1000) ccsid 1208 default NULL;
 
+-- variables for gemini
+create or replace variable aisqltkt.gemini_apikey       varchar(1000) ccsid 1208 default NULL;
+create or replace variable aisqltkt.gemini_model        varchar(1000) ccsid 1208 default NULL;
+create or replace variable aisqltkt.gemini_baseurl      varchar(1000) ccsid 1208 default NULL;
+
 -- variables for kafka
 create or replace variable aisqltkt.kafka_protocol     varchar(16)   ccsid 1208 default null;
 create or replace variable aisqltkt.kafka_broker       varchar(1000) ccsid 1208 default null;
@@ -67,6 +72,9 @@ create or replace table aisqltkt.conf
           watsonx_iam_baseurl varchar(1000) ccsid 1208 default NULL,
           watsonx_ml_baseurl varchar(1000) ccsid 1208 default NULL,
           twilio_baseurl varchar(1000) ccsid 1208 default NULL,
+          gemini_apikey varchar(1000) ccsid 1208 default NULL,
+          gemini_model varchar(1000) ccsid 1208 default 'gemini-3.6-flash',
+          gemini_baseurl varchar(1000) ccsid 1208 default NULL,
         PRIMARY KEY(USRPRF)
       )
       on replace preserve rows;

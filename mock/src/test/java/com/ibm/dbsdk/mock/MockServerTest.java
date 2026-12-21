@@ -152,6 +152,178 @@ class MockServerTest {
 
     // ---------------------------------------------------------------------------------------------
     @Nested
+    class Gemini {
+
+        private static final String GENERATE = "/v1beta/models/gemini-3.6-flash:generateContent";
+
+        /**
+         * With --gemini-api-key configured, requests need that exact x-goog-api-key header.
+         *
+         * @throws Exception
+         *             if the server or a request fails
+         */
+        @Test
+        void apiKeyEnforcedWhenConfigured() throws Exception {
+            final MockServer s = startExtraServer(new MockConfig().setGeminiApiKey("gem-test"));
+            try {
+                final TestClient c = clientFor(s);
+                final String body = "{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"x\"}]}]}";
+                final TestClient.Response missing = c.postJson(GENERATE, body);
+                assertEquals(403, missing.getStatus());
+                assertEquals("PERMISSION_DENIED", missing.json().at("/error/status").asText());
+                final TestClient.Response wrong = c.postJson(GENERATE, body, "x-goog-api-key", "wrong");
+                assertEquals(400, wrong.getStatus());
+                assertEquals("INVALID_ARGUMENT", wrong.json().at("/error/status").asText());
+                assertEquals(200, c.postJson(GENERATE, body, "x-goog-api-key", "gem-test").getStatus());
+            } finally {
+                s.stop();
+            }
+        }
+
+        /**
+         * The model comes from the URL path and the {@code candidateCount} option yields that many candidates.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void candidateCountAndModelFromPath() throws IOException {
+            final TestClient.Response r = m_client.postJson("/v1beta/models/gemini-x:generateContent",
+                "{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"hi\"}]}],\"generationConfig\":{\"candidateCount\":2}}");
+            assertEquals(200, r.getStatus(), r.getBody());
+            final JsonNode j = r.json();
+            assertEquals(2, j.get("candidates").size());
+            assertEquals("Mock gemini response from gemini-x: hi", j.at("/candidates/1/content/parts/0/text").asText());
+            assertEquals("gemini-x", j.get("modelVersion").asText());
+        }
+
+        /**
+         * gemini_generate_v1('Why is the sky blue?') posts {@code contents} and reads {@code $.candidates[0].content.parts[0].text}.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void generateContent() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE, "{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Why is the sky blue?\"}]}]}", "x-goog-api-key", "AIza-secret-key");
+            assertEquals(200, r.getStatus(), r.getBody());
+            final JsonNode j = r.json();
+            assertEquals("Mock gemini response from gemini-3.6-flash: Why is the sky blue?", j.at("/candidates/0/content/parts/0/text").asText());
+            assertEquals("model", j.at("/candidates/0/content/role").asText());
+            assertEquals("STOP", j.at("/candidates/0/finishReason").asText());
+            assertTrue(j.at("/usageMetadata/totalTokenCount").asInt() > 0, r.getBody());
+            final String recorded = m_client.get("/mock/requests?service=gemini").getBody();
+            assertFalse(recorded.contains("AIza-secret-key"), "the API key must be masked: " + recorded);
+        }
+
+        /**
+         * gemini_getmodels_v1 reads {@code $.models[*]}; names carry the {@code models/} prefix and the list has methods other than generateContent.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void listModels() throws IOException {
+            final TestClient.Response r = m_client.get("/v1beta/models");
+            assertEquals(200, r.getStatus(), r.getBody());
+            final JsonNode models = r.json().get("models");
+            assertEquals(3, models.size());
+            assertEquals("models/gemini-3.6-flash", models.at("/0/name").asText());
+            assertEquals("Gemini 3.6 Flash", models.at("/0/displayName").asText());
+            assertEquals(1048576, models.at("/0/inputTokenLimit").asInt());
+            assertEquals("generateContent", models.at("/0/supportedGenerationMethods/0").asText());
+            assertEquals("embedContent", models.at("/2/supportedGenerationMethods/0").asText());
+            assertEquals(1, m_client.get("/mock/requests?service=gemini").json().size());
+        }
+
+        @Test
+        void listModelsNeedsApiKeyWhenConfigured() throws Exception {
+            final MockServer s = startExtraServer(new MockConfig().setGeminiApiKey("gem-test"));
+            try {
+                final TestClient.Response r = clientFor(s).get("/v1beta/models");
+                assertEquals(403, r.getStatus());
+                assertEquals("PERMISSION_DENIED", r.json().at("/error/status").asText());
+            } finally {
+                s.stop();
+            }
+        }
+
+        @Test
+        void invalidBodyIs400() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE, "{\"contents\":[]}");
+            assertEquals(400, r.getStatus());
+            assertEquals("INVALID_ARGUMENT", r.json().at("/error/status").asText());
+            assertEquals(400, m_client.postJson(GENERATE, "{\"contents\":[{\"role\":\"user\"}]}").getStatus());
+            assertEquals(400, m_client.postJson(GENERATE, "{}").getStatus());
+        }
+
+        /**
+         * {@code generationConfig.maxOutputTokens} truncates the reply and sets {@code finishReason} to MAX_TOKENS.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void maxOutputTokensTruncates() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE, "{\"contents\":[{\"parts\":[{\"text\":\"one two three four five\"}]}],\"generationConfig\":{\"maxOutputTokens\":3}}");
+            assertEquals(200, r.getStatus(), r.getBody());
+            assertEquals("MAX_TOKENS", r.json().at("/candidates/0/finishReason").asText());
+            assertEquals("Mock gemini response", r.json().at("/candidates/0/content/parts/0/text").asText());
+        }
+
+        /**
+         * A malformed response looks like a blocked prompt: no candidates, but a {@code promptFeedback.blockReason}.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void malformedDirective() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE, "{\"contents\":[{\"parts\":[{\"text\":\"hi [[mock:malformed]]\"}]}]}");
+            assertEquals(200, r.getStatus());
+            assertTrue(r.json().path("candidates").isMissingNode(), r.getBody());
+            assertEquals("OTHER", r.json().at("/promptFeedback/blockReason").asText());
+        }
+
+        @Test
+        void statusDirective() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE, "{\"contents\":[{\"parts\":[{\"text\":\"hi [[mock:status=429]]\"}]}]}");
+            assertEquals(429, r.getStatus());
+            assertEquals(429, r.json().at("/error/code").asInt());
+            assertEquals("RESOURCE_EXHAUSTED", r.json().at("/error/status").asText());
+        }
+
+        /**
+         * Gemini paths must not be taken over by the OpenAI-compatible suffix matching, and other paths are 404.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void routedToGeminiNotOpenAi() throws IOException {
+            m_client.postJson(GENERATE, "{\"contents\":[{\"parts\":[{\"text\":\"hi\"}]}]}");
+            assertEquals(1, m_client.get("/mock/requests?service=gemini").json().size());
+            assertEquals(0, m_client.get("/mock/requests?service=openai").json().size());
+            assertEquals(404, m_client.postJson("/v1beta/models/gemini-x:streamGenerateContent", "{}").getStatus());
+        }
+
+        /**
+         * The system instruction is searched for directives too.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void systemInstructionDirective() throws IOException {
+            final TestClient.Response r = m_client.postJson(GENERATE,
+                "{\"contents\":[{\"parts\":[{\"text\":\"hi\"}]}],\"systemInstruction\":{\"parts\":[{\"text\":\"be brief [[mock:status=503]]\"}]}}");
+            assertEquals(503, r.getStatus());
+            assertEquals("UNAVAILABLE", r.json().at("/error/status").asText());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    @Nested
     class Kafka {
 
         @Test

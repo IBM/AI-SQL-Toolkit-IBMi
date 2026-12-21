@@ -70,6 +70,34 @@ values aisqltkt.openai_compatible_chat_generate_v1('rate limit me [[mock:status=
 
 
 -- ---------------------------------------------------------------------------------------------
+-- Google Gemini (native generateContent API)
+-- ---------------------------------------------------------------------------------------------
+call aisqltkt.gemini_setbaseurlforjob('http://MOCKHOST:8888/v1beta');
+call aisqltkt.gemini_setmodelforjob('gemini-3.6-flash');
+-- The key is sent in the x-goog-api-key header. It is only checked if the mock was started with
+-- --gemini-api-key gem-test; the mock masks it in /mock/requests.
+call aisqltkt.gemini_setapikeyforjob('gem-test');
+
+-- Expected: Mock gemini response from gemini-3.6-flash: Why is the sky blue?
+values aisqltkt.gemini_generate_v1('Why is the sky blue?');
+
+-- Expected: Mock gemini response   (truncated to maxOutputTokens = 3, finishReason MAX_TOKENS)
+values aisqltkt.gemini_generate_v1('Why is the sky blue?', '{"max_tokens": 3, "temperature": 0.7}');
+
+-- Expected: Mock gemini response from gemini-3.8-flash: Hello   (model_id is placed in the URL path)
+values aisqltkt.gemini_generate_v1('Hello', '{"model_id": "gemini-3.8-flash", "system_instruction": "Be brief."}');
+
+-- Expected: the full JSON body (no candidates, promptFeedback.blockReason = OTHER)
+values aisqltkt.gemini_generate_v1('fallback path [[mock:malformed]]');
+
+-- Expected: SQLSTATE 38002 ("HTTP response code was 429")
+values aisqltkt.gemini_generate_v1('rate limit me [[mock:status=429]]');
+
+-- Expected: 3 rows (gemini-3.6-flash, gemini-3.8-flash, gemini-embedding-001)
+select model_id, display_name, supported_methods from table(aisqltkt.gemini_getmodels_v1()) x order by model_id;
+
+
+-- ---------------------------------------------------------------------------------------------
 -- Kafka (REST Proxy)
 -- ---------------------------------------------------------------------------------------------
 call aisqltkt.kafka_setprotocolforjob('http');
@@ -164,6 +192,9 @@ set aisqltkt.openai_compatible_protocol = NULL;
 set aisqltkt.openai_compatible_basepath = NULL;
 set aisqltkt.openai_compatible_model = NULL;
 set aisqltkt.openai_compatible_apikey = NULL;
+set aisqltkt.gemini_baseurl = NULL;
+set aisqltkt.gemini_model = NULL;
+set aisqltkt.gemini_apikey = NULL;
 set aisqltkt.kafka_broker = NULL;
 set aisqltkt.kafka_port = NULL;
 set aisqltkt.kafka_topic = NULL;

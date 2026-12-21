@@ -1,0 +1,111 @@
+---
+title: Usage 
+Description: Usage
+sidebar:
+    order: 1
+---
+import { Aside, LinkButton } from '@astrojs/starlight/components';
+
+<Aside type="note">This uses the native Google Gemini `generateContent` API and requires a Gemini API key.<br/>
+To use Gemini through its OpenAI-compatible endpoint instead, see the [OpenAI-compliant endpoints](/AI-SQL-Toolkit-IBMi/openai/usage/) documentation.<br/>
+<LinkButton href="https://ai.google.dev/gemini-api/docs">Learn more about the Gemini API here</LinkButton></Aside>
+
+The API key is sent in the `x-goog-api-key` header and is never part of the request URL.
+Vertex AI and OAuth authentication are not supported.
+
+----
+## Google Gemini generation functions
+#### **Function:** `gemini_generate_v1`
+**Description:** Uses the native Google Gemini `generateContent` API to generate a
+reply to the given prompt. The prompt is sent as a `user` role content part. The API key
+is sent in the `x-goog-api-key` header (never in the URL). Only options that are
+explicitly provided in `options` are sent to Gemini; everything else uses the Gemini defaults.
+
+**Input parameters:**
+- `PROMPT` (required): The input prompt for the LLM.
+- `options` (optional): JSON object containing optional parameters. The OpenAI-style names
+  used by the other providers are mapped to the Gemini names shown in parentheses:
+  - `model_id`: The Gemini model to use (for example `gemini-3.6-flash`). It is placed in the
+    request URL. If not provided, uses the configured model.
+  - `max_tokens`: Maximum number of tokens to generate (`generationConfig.maxOutputTokens`).
+  - `temperature`: Sampling temperature (`generationConfig.temperature`).
+  - `top_p`: Nucleus sampling probability mass (`generationConfig.topP`).
+  - `top_k`: Number of highest probability tokens to consider (`generationConfig.topK`).
+  - `n`: Number of response candidates to generate (`generationConfig.candidateCount`).
+    Only the first candidate is returned.
+  - `stop`: A sequence where generation should stop (`generationConfig.stopSequences`).
+  - `seed`: Seed for deterministic sampling (`generationConfig.seed`).
+  - `presence_penalty`: Penalty for tokens based on presence (`generationConfig.presencePenalty`).
+  - `frequency_penalty`: Penalty for tokens based on frequency (`generationConfig.frequencyPenalty`).
+  - `response_mime_type`: The MIME type of the response, for example `application/json`
+    (`generationConfig.responseMimeType`).
+  - `response_schema`: A JSON object describing the response structure
+    (`generationConfig.responseSchema`). Use together with `response_mime_type`.
+  - `system_instruction`: A system instruction that steers the model (`systemInstruction`).
+  - `safety_settings`: A JSON array of `{"category": "...", "threshold": "..."}` objects
+    (`safetySettings`).
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL for the Gemini API (must end before `/models/...`).
+  If not provided, uses the configured base URL, or `https://generativelanguage.googleapis.com/v1beta`.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The text of `candidates[0].content.parts[0].text` from the API response,
+  or the full JSON body if that path cannot be parsed (for example when the prompt
+  or the response was blocked by Gemini).
+----
+## Gemini model list
+#### **Function:** `gemini_getmodels_v1`
+**Description:** Calls the Google Gemini API to list the available models. This is a table function, so
+it is used as `select * from table(aisqltkt.gemini_getmodels_v1())`. The `model_id` values can be used
+as the `model_id` option of `gemini_generate_v1`, or with `gemini_setmodelforme`/`gemini_setmodelforjob`.
+Models that support text generation have `generateContent` in `supported_methods`.
+**Input parameters:**
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL for the Gemini API. If not provided, uses the configured base URL,
+  or `https://generativelanguage.googleapis.com/v1beta`.
+**Return type:**
+- Table with the following columns:
+   - `model_id`: The model ID, without the `models/` prefix.
+   - `display_name`: The display name of the model.
+   - `description`: A description of the model.
+   - `input_token_limit`: The maximum number of input tokens.
+   - `output_token_limit`: The maximum number of output tokens.
+   - `supported_methods`: A JSON array of the API methods the model supports, for example `["generateContent","countTokens"]`.
+**Return value:**
+- The list of available models. An HTTP error raises SQLSTATE `38002`.
+**Example:** list the models that can generate text.
+```sql
+select model_id, display_name, input_token_limit, output_token_limit
+  from table(aisqltkt.gemini_getmodels_v1())
+  where supported_methods like '%"generateContent"%'
+  order by model_id;
+```
+----
+## Google Gemini utility functions
+### procedure: `gemini_setapikeyforjob`
+**Description:** sets the Gemini API key to be used for this job
+**Input parameters:**
+- `API_KEY` (required): The Gemini API key for authentication.
+### procedure: `gemini_setapikeyforme`
+**Description:** sets the Gemini API key to be used for this user profile (persists across jobs)
+**Input parameters:**
+- `API_KEY` (required): The Gemini API key for authentication.
+### procedure: `gemini_setmodelforjob`
+**Description:** sets the Gemini model to be used for this job
+**Input parameters:**
+- `MODEL` (required): The Gemini model identifier to use (for example `gemini-3.6-flash`).
+### procedure: `gemini_setmodelforme`
+**Description:** sets the Gemini model to be used for this user profile (persists across jobs)
+**Input parameters:**
+- `MODEL` (required): The Gemini model identifier to use (for example `gemini-3.6-flash`).
+### procedure: `gemini_setbaseurlforjob`
+**Description:** sets the Gemini base URL to be used for this job. If no base URL is set, `https://generativelanguage.googleapis.com/v1beta` is used.
+**Input parameters:**
+- `BASE_URL` (required): The base URL of the Gemini API, without the `/models/...` part (for example `https://generativelanguage.googleapis.com/v1beta`).
+### procedure: `gemini_setbaseurlforme`
+**Description:** sets the Gemini base URL to be used for this user profile (persists across jobs). If no base URL is set, `https://generativelanguage.googleapis.com/v1beta` is used.
+**Input parameters:**
+- `BASE_URL` (required): The base URL of the Gemini API, without the `/models/...` part (for example `https://generativelanguage.googleapis.com/v1beta`).

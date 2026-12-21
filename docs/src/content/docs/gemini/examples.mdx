@@ -1,0 +1,137 @@
+---
+title: Examples
+Description: Examples
+sidebar:
+    order: 3
+---
+
+### Set Gemini connection for the current user profile
+```sql
+call aisqltkt.gemini_setapikeyforme('your-gemini-api-key');
+call aisqltkt.gemini_setmodelforme('gemini-3.6-flash');
+```
+The base URL defaults to `https://generativelanguage.googleapis.com/v1beta`, so it does not need to be set.
+
+### Set Gemini connection for the current job only
+```sql
+call aisqltkt.gemini_setapikeyforjob('your-gemini-api-key');
+call aisqltkt.gemini_setmodelforjob('gemini-3.6-flash');
+```
+
+### List the available models
+The `model_id` values can be used as the `model_id` option, or with `gemini_setmodelforme`.
+```sql
+select model_id, display_name, input_token_limit, output_token_limit
+  from table(aisqltkt.gemini_getmodels_v1())
+  where supported_methods like '%"generateContent"%'
+  order by model_id;
+```
+
+### Generate a response
+```sql
+values aisqltkt.gemini_generate_v1('Why is Db2 for i so reliable?');
+```
+
+### Generate a response overriding the model
+```sql
+values aisqltkt.gemini_generate_v1(
+  'Explain RPGLE in one sentence.',
+  '{"model_id": "gemini-3.8-flash"}'
+);
+```
+
+### Control the generation
+Only the options you pass are sent to Gemini.
+```sql
+values aisqltkt.gemini_generate_v1(
+  'Explain the difference between a primary key and a unique constraint in SQL',
+  '{
+    "max_tokens": 300,
+    "temperature": 0.4,
+    "top_p": 0.95,
+    "top_k": 40,
+    "stop": "END"
+  }'
+);
+```
+
+### Use a system instruction
+```sql
+values aisqltkt.gemini_generate_v1(
+  'What is a journal receiver?',
+  '{"system_instruction": "You are an IBM i expert. Answer in two sentences."}'
+);
+```
+
+### Request JSON output
+Use `response_mime_type` with `response_schema` to get a reply in a given JSON structure.
+```sql
+values aisqltkt.gemini_generate_v1(
+  'List three IBM i subsystems.',
+  '{
+    "response_mime_type": "application/json",
+    "response_schema": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "name": { "type": "STRING" },
+          "purpose": { "type": "STRING" }
+        }
+      }
+    }
+  }'
+);
+```
+
+### Adjust the safety settings
+```sql
+values aisqltkt.gemini_generate_v1(
+  'Summarize this incident report.',
+  '{
+    "safety_settings": [
+      { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_ONLY_HIGH" }
+    ]
+  }'
+);
+```
+
+### Pass the API key or base URL as arguments
+```sql
+values aisqltkt.gemini_generate_v1(
+  'Hello Gemini',
+  '{}',
+  'your-gemini-api-key',
+  'https://generativelanguage.googleapis.com/v1beta'
+);
+```
+
+### Handle blocked prompts
+If Gemini blocks the prompt, or returns no text, the full JSON response is returned instead of
+the text, so you can look at `promptFeedback.blockReason` or `finishReason`.
+```sql
+select json_value(
+         aisqltkt.gemini_generate_v1('Some prompt'),
+         '$.promptFeedback.blockReason' returning varchar(100)
+       ) as block_reason
+from sysibm.sysdummy1;
+```
+
+### Generate and store a response
+```sql
+create table mylib.gemini_responses (
+  id int generated always as identity primary key,
+  prompt varchar(1000),
+  response clob(2g),
+  generated_at timestamp default current_timestamp
+);
+
+insert into mylib.gemini_responses (prompt, response)
+select
+  'List three best practices for IBM i database design',
+  aisqltkt.gemini_generate_v1(
+    'List three best practices for IBM i database design',
+    '{"max_tokens": 400, "temperature": 0.5}'
+  )
+from sysibm.sysdummy1;
+```

@@ -275,6 +275,10 @@ These examples demonstrate the versatility of the OpenAI-compatible endpoints fo
 
 ## Using Google Gemini
 
+:::tip
+The recommended route for Gemini is now the native `gemini_generate_v1` function, which uses Gemini's own `generateContent` API. See the [Google Gemini examples](/AI-SQL-Toolkit-IBMi/gemini/examples/). The OpenAI-compatible route described here still works.
+:::
+
 Gemini requires the `openai_compatible_chat_generate_v1` function because:
 - The standard `openai_compatible_generate_v1` function targets the legacy `/completions` endpoint, which Gemini does not implement.
 - Gemini's OpenAI-compatibility layer rejects requests that contain unsupported fields (`n`, `top_p`, `presence_penalty`, `frequency_penalty`) with HTTP 400, even when those fields carry standard OpenAI default values. `openai_compatible_chat_generate_v1` only sends fields that are explicitly present in the `options` argument.

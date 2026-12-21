@@ -15,9 +15,11 @@ public final class MockConfig {
     public static final int DEFAULT_PORT = 8888;
 
     private static final Set<String> s_valueOptions = new HashSet<String>(Arrays.asList("-p", "--port", "--https-port", "-b", "--bind", "--keystore", "--keystore-password", "--watsonx-apikey",
-        "--openai-api-key", "--openai-flavor", "--twilio-auth-token", "--token-ttl", "--max-recorded"));
+        "--openai-api-key", "--openai-flavor", "--gemini-api-key", "--twilio-auth-token", "--token-ttl", "--max-recorded"));
 
     private String m_bindAddress = "0.0.0.0";
+
+    private String m_geminiApiKey = null;
 
     private boolean m_help = false;
 
@@ -162,6 +164,7 @@ public final class MockConfig {
             "Credential options (when omitted, any non-empty credential is accepted):",
             "      --watsonx-apikey <key>   The only IBM Cloud API key IAM will accept.",
             "      --openai-api-key <key>   Bearer key required by the OpenAI-compatible endpoints.",
+            "      --gemini-api-key <key>   x-goog-api-key value required by the Gemini endpoint.",
             "      --twilio-auth-token <t>  Twilio auth token required for HTTP Basic auth.",
             "",
             "Behaviour options:",
@@ -222,6 +225,8 @@ public final class MockConfig {
             m_openAiApiKey = _value;
         } else if ("--openai-flavor".equals(_name)) {
             m_openAiFlavor = parseFlavor(_value);
+        } else if ("--gemini-api-key".equals(_name)) {
+            m_geminiApiKey = _value;
         } else if ("--twilio-auth-token".equals(_name)) {
             m_twilioAuthToken = _value;
         } else if ("--token-ttl".equals(_name)) {
@@ -235,6 +240,10 @@ public final class MockConfig {
 
     public String getBindAddress() {
         return m_bindAddress;
+    }
+
+    public String getGeminiApiKey() {
+        return m_geminiApiKey;
     }
 
     /**
@@ -314,6 +323,11 @@ public final class MockConfig {
 
     public MockConfig setBindAddress(final String _bindAddress) {
         m_bindAddress = _bindAddress;
+        return this;
+    }
+
+    public MockConfig setGeminiApiKey(final String _geminiApiKey) {
+        m_geminiApiKey = _geminiApiKey;
         return this;
     }
 
