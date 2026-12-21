@@ -171,4 +171,14 @@ final class KafkaTest extends ToolkitTest {
         assertEquals("application/vnd.kafka.json.v2+json", MockClient.header(request, "Content-Type"));
         assertEquals("application/vnd.kafka.v2+json", MockClient.header(request, "Accept"));
     }
+
+    @Test
+    @DisplayName("publish preserves multi-byte UTF-8 characters in key and value")
+    void publishPreservesUnicode() throws Exception {
+        final String topic = unique("harness-utf8");
+        assertNull(value("aisqltkt.kafka_publish_v1(" + STR + ", " + STR + ", " + STR + ")", "Bestellung für André", topic, "Schlüssel-1"));
+        final JsonNode record = lastStoredRecord(topic);
+        assertEquals("Bestellung für André", record.path("value").asText());
+        assertEquals("Schlüssel-1", record.path("key").asText());
+    }
 }

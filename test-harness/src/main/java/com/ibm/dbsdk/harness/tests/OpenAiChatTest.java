@@ -168,6 +168,13 @@ final class OpenAiChatTest extends ToolkitTest {
     }
 
     @Test
+    @DisplayName("chat_generate signals SQLSTATE 38002 on HTTP 401 unauthorized")
+    void unauthorizedSignals38002() {
+        final SQLException e = assertSqlState("38002", () -> chat("auth fail [[mock:status=401]]", "{}"));
+        assertTrue(e.getMessage().contains("401"), "message should name the HTTP status: " + e.getMessage());
+    }
+
+    @Test
     @DisplayName("chat_generate returns the full body when choices[0].message.content is missing")
     void malformedResponseReturnsFullBody() throws SQLException {
         final JsonNode reply = json(chat("x [[mock:malformed]]", "{}"));
