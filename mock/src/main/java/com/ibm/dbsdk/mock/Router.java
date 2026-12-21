@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
+import com.ibm.dbsdk.mock.handlers.A2aHandler;
 import com.ibm.dbsdk.mock.handlers.AdminHandler;
 import com.ibm.dbsdk.mock.handlers.KafkaHandler;
 import com.ibm.dbsdk.mock.handlers.OllamaHandler;
@@ -20,6 +21,8 @@ import com.ibm.dbsdk.mock.handlers.WatsonxHandler;
  * Single entry point for all listeners. Routes by URL path so that one port can serve every service the toolkit talks to (their URL spaces do not overlap).
  */
 final class Router implements HttpHandler {
+
+    private final A2aHandler m_a2a;
 
     private final AdminHandler m_admin;
 
@@ -45,6 +48,7 @@ final class Router implements HttpHandler {
      */
     Router(final MockState _state) {
         m_state = _state;
+        m_a2a = new A2aHandler(_state);
         m_admin = new AdminHandler(_state);
         m_kafka = new KafkaHandler(_state);
         m_ollama = new OllamaHandler(_state);
@@ -154,6 +158,10 @@ final class Router implements HttpHandler {
         }
         if ("/topics".equals(_path) || _path.startsWith("/topics/")) {
             return m_kafka;
+        }
+        // A2A agents live under a user-configurable base path, so match on the suffix
+        if (_path.endsWith("/.well-known/agent-card.json") || _path.endsWith("/message:send") || _path.contains("/tasks/")) {
+            return m_a2a;
         }
         // OpenAI-compatible endpoints live under a user-configurable base path, so match on the suffix
         if (_path.endsWith("/completions") || _path.endsWith("/models")) {

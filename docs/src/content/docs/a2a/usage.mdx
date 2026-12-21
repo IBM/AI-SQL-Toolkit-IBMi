@@ -1,0 +1,282 @@
+---
+title: Usage 
+Description: Usage
+sidebar:
+    order: 1
+---
+
+This module lets SQL call remote agents that speak the [A2A (Agent2Agent) protocol](https://a2a-protocol.org). The agent can run anywhere and be built with any framework, as long as it offers the A2A `HTTP+JSON` (REST) interface. It is the way to ask an agent a question, or hand it a task, from SQL, in the same way that the other modules call a model.
+
+IBM's Agent Communication Protocol (ACP) has been merged into A2A under the Linux Foundation, so there is no separate ACP module. Agents that used to speak ACP now speak A2A.
+
+## What is supported
+
+- A2A protocol version 1.0, with the `HTTP+JSON` binding.
+- Sending a message, getting a task, canceling a task, and reading the Agent Card.
+- Authentication with a static bearer token (API key).
+
+These are not supported:
+
+- Streaming (`message:stream`) and push notifications. Db2 for i cannot read a stream of server-sent events, so use `return_immediately` and poll the task with `a2a_get_task_v1` for work that takes a while.
+- The `JSON-RPC` and `gRPC` bindings.
+- OAuth 2.0 and OpenID Connect. Pass a token that you obtained elsewhere as the API key.
+- Agents that only speak A2A 0.3, which has other URLs and message formats.
+
+This module calls agents. It does not make IBM i an A2A agent itself.
+
+## Setup
+
+Find the `HTTP+JSON` URL of the agent in its Agent Card (`supportedInterfaces`), and set it as the base URL:
+
+```sql
+-- For the current job
+CALL aisqltkt.a2a_setbaseurlforjob('https://agents.example.com/a2a/my-agent');
+CALL aisqltkt.a2a_setapikeyforjob('your-token');
+
+-- Or for the current user profile, which persists across jobs
+CALL aisqltkt.a2a_setbaseurlforme('https://agents.example.com/a2a/my-agent');
+CALL aisqltkt.a2a_setapikeyforme('your-token');
+```
+
+A function argument wins over the job setting, and the job setting wins over the user profile setting. The API key is optional, for agents that do not need one.
+
+## Long-running tasks
+
+An agent can answer a message with a task that is not finished yet. When you pass `return_immediately`, `a2a_send_message_json_v1` returns the task as soon as the agent has accepted it. Take the task's `id` from the response and ask for it with `a2a_get_task_v1` until `status.state` is no longer `TASK_STATE_WORKING`. If the state is `TASK_STATE_INPUT_REQUIRED`, the agent asks for more input: answer by sending another message with the `task_id` and `context_id` of the task.
+
+----
+## A2A main functionality
+
+#### **Function:** `a2a_send_message_json_v1`
+
+**Description:** Sends a message to an A2A agent (`POST /message:send`) and returns the agent's
+complete JSON response. The response is either `{"task": {...}}` or `{"message": {...}}`. Use this
+function when you need the task id, the context id or the task state, for example to continue a
+conversation or to poll a long-running task.
+
+**Input parameters:**
+- `PROMPT` (required): The text to send to the agent.
+- `options` (optional): JSON object containing optional parameters:
+  - `context_id`: The context to continue. Use the `contextId` from an earlier response.
+  - `task_id`: The task to continue, for example when the agent asked for more input. Use the
+    `id` from an earlier response.
+  - `return_immediately`: `true` to return as soon as the agent has accepted the task, instead of
+    waiting for it to finish. Poll the task with `a2a_get_task_v1`. Default `false`.
+  - `history_length`: The number of recent messages of the task's history to return.
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL of the agent. If not provided, uses the configured URL.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The agent's JSON response. Signals SQLSTATE `38002` if the agent answers with an HTTP error.
+#### **Function:** `a2a_send_message_v1`
+
+**Description:** Sends a message to an A2A agent and returns the agent's reply as text. The reply is
+the text of the task's artifacts, or the agent's status message if there are none (for example when
+the agent needs more input or the task failed), or the text of a direct message.
+
+**Input parameters:**
+- `PROMPT` (required): The text to send to the agent.
+- `options` (optional): JSON object containing optional parameters. See
+  `a2a_send_message_json_v1`.
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL of the agent. If not provided, uses the configured URL.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The agent's reply. If the response has no text, for example because the task was accepted with
+  `return_immediately`, the complete JSON response is returned instead.
+----
+## A2A task functions
+
+An agent may answer a message with a task that keeps running after the call has returned, for
+example when `return_immediately` is set. These functions check on such a task and cancel it. The
+task id comes from the `id` field of the response to `a2a_send_message_json_v1`.
+
+#### **Function:** `a2a_get_task_v1`
+
+**Description:** Gets the current state of a task (`GET /tasks/{id}`).
+
+**Input parameters:**
+- `TASK_ID` (required): The id of the task.
+- `options` (optional): JSON object containing optional parameters:
+  - `history_length`: The number of recent messages of the task's history to return.
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL of the agent. If not provided, uses the configured URL.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The task as JSON. Its state is in `status.state`, for example `TASK_STATE_WORKING` or
+  `TASK_STATE_COMPLETED`. Use `a2a_response_text_v1` to get its text. Signals SQLSTATE `38002` if
+  the agent answers with an HTTP error, for example when the task does not exist.
+#### **Function:** `a2a_cancel_task_v1`
+
+**Description:** Asks the agent to cancel a task (`POST /tasks/{id}:cancel`).
+
+**Input parameters:**
+- `TASK_ID` (required): The id of the task.
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL of the agent. If not provided, uses the configured URL.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The task as JSON, with its state after the cancellation. Signals SQLSTATE `38002` if the agent
+  answers with an HTTP error, for example when the task cannot be canceled because it has already
+  finished.
+----
+## A2A agent discovery
+
+#### **Function:** `a2a_get_agent_card_v1`
+
+**Description:** Gets the Agent Card of an A2A agent (`GET /.well-known/agent-card.json`). The card
+describes the agent: its name, its skills, the interfaces it offers and how to authenticate. Use it
+to find the `url` of the agent's `HTTP+JSON` interface (`supportedInterfaces`), which is the base
+URL that the other `a2a_*_v1` functions call.
+
+The card is read from the base URL plus `/.well-known/agent-card.json`. Agents that publish the
+card at the root of their host, but serve the protocol under a path, need `base_url` set to the
+host alone for this call.
+
+**Input parameters:**
+- `api_key_` (optional): API key for authentication. If not provided, uses the configured key.
+- `base_url` (optional): Base URL of the agent. If not provided, uses the configured URL.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The Agent Card as JSON. Signals SQLSTATE `38002` if the agent answers with an HTTP error.
+----
+## A2A (Agent2Agent protocol) utility functions
+
+The functions in this module let SQL call remote agents that speak the
+[A2A protocol](https://a2a-protocol.org) (the HTTP+JSON/REST binding). Note that IBM's Agent
+Communication Protocol (ACP) has been merged into A2A, so A2A agents are what ACP agents became.
+#### **Function:** `a2a_getbaseurl`
+
+**Description:** Gets the base URL of the A2A agent that the `a2a_*_v1` functions call. This is the
+`url` of the agent's `HTTP+JSON` interface in its Agent Card. The value used is the first one that
+is set: the function argument, then the job setting (`a2a_setbaseurlforjob`), then the user profile
+setting (`a2a_setbaseurlforme`).
+
+**Input parameters:**
+- `BASEURL` (optional): A base URL to return instead of the configured one.
+
+**Return type:**
+- `varchar(1000) ccsid 1208`
+
+**Return value:**
+- The base URL without a trailing `/`. Signals SQLSTATE `38002` if no base URL is configured.
+#### **Procedure:** `a2a_setbaseurlforjob`
+
+**Description:** Sets the A2A agent base URL to be used for the current job.
+
+**Input parameters:**
+- `BASEURL` (required): The agent's base URL, e.g. `https://agent.example.com/a2a`. NULL clears the
+  job setting, so the user profile setting applies.
+#### **Procedure:** `a2a_setbaseurlforme`
+
+**Description:** Sets the A2A agent base URL to be used for the current user profile (persists
+across jobs).
+
+**Input parameters:**
+- `BASEURL` (required): The agent's base URL, e.g. `https://agent.example.com/a2a`. NULL clears the
+  user profile setting.
+#### **Function:** `a2a_getapikey`
+
+**Description:** Gets the API key or bearer token that is sent to the A2A agent as
+`Authorization: Bearer <key>`. The value used is the first one that is set: the function argument,
+then the job setting (`a2a_setapikeyforjob`), then the user profile setting
+(`a2a_setapikeyforme`). Agents that need no authentication don't need a key.
+
+**Input parameters:**
+- `API_KEY` (optional): A key to return instead of the configured one.
+
+**Return type:**
+- `varchar(8000) ccsid 1208`
+
+**Return value:**
+- The API key, or NULL if none is set.
+#### **Procedure:** `a2a_setapikeyforjob`
+
+**Description:** Sets the A2A API key or bearer token to be used for the current job.
+
+**Input parameters:**
+- `API_KEY` (required): The key. NULL clears the job setting, so the user profile setting applies.
+#### **Procedure:** `a2a_setapikeyforme`
+
+**Description:** Sets the A2A API key or bearer token to be used for the current user profile
+(persists across jobs).
+
+**Input parameters:**
+- `API_KEY` (required): The key. NULL clears the user profile setting.
+#### **Function:** `a2a_getversion`
+
+**Description:** Gets the A2A protocol version that is sent to the agent in the `A2A-Version`
+header. The value used is the first one that is set: the function argument, then the job setting
+(`a2a_setversionforjob`), then the user profile setting (`a2a_setversionforme`), then the default.
+
+**Input parameters:**
+- `VERSION` (optional): A version to return instead of the configured one.
+
+**Return type:**
+- `varchar(16) ccsid 1208`
+
+**Return value:**
+- The protocol version. Defaults to `1.0`.
+#### **Procedure:** `a2a_setversionforjob`
+
+**Description:** Sets the A2A protocol version to be used for the current job.
+
+**Input parameters:**
+- `VERSION` (required): The version, e.g. `1.0`. NULL clears the job setting, so the user profile
+  setting or the default applies.
+#### **Procedure:** `a2a_setversionforme`
+
+**Description:** Sets the A2A protocol version to be used for the current user profile (persists
+across jobs).
+
+**Input parameters:**
+- `VERSION` (required): The version, e.g. `1.0`. NULL clears the user profile setting, so the
+  default applies.
+#### **Function:** `a2a_response_text_v1`
+
+**Description:** Extracts the reply text from an A2A response document, as returned by
+`a2a_send_message_json_v1`, `a2a_get_task_v1` or `a2a_cancel_task_v1`. It returns the text parts of
+the first of these that has any: the task's artifacts, the task's status message, or a direct
+message. The text parts are joined with a line feed.
+
+**Input parameters:**
+- `RESP` (required): The JSON response from the agent.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The reply text, or NULL if the response has no text parts.
+#### **Function:** `a2a_request`
+
+**Description:** Internal helper that the other `a2a_*_v1` functions use to call the agent. It sends
+the request with the `A2A-Version` header and, if there is an API key, a bearer `Authorization`
+header. A response other than HTTP 2xx is raised as SQLSTATE `38002`, with the error message that
+the agent gave.
+
+**Input parameters:**
+- `HTTP_METHOD` (required): `GET` or `POST`.
+- `URL` (required): The complete URL to call.
+- `REQ_BODY` (optional): The request body for a `POST`.
+- `API_KEY_` (optional): An API key to use instead of the configured one.
+
+**Return type:**
+- `clob(2G) ccsid 1208`
+
+**Return value:**
+- The body of the agent's response.

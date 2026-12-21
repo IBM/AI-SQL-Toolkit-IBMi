@@ -4,13 +4,13 @@ An end-to-end test suite for the `aisqltkt` SQL toolkit. It connects to Db2 for 
 [Mapepire JDBC driver](https://github.com/Mapepire-IBMi/mapepire-jdbc), calls the toolkit's SQL
 functions and procedures, and checks both what they return and what they actually sent over HTTP.
 
-The external services (Ollama, OpenAI-compatible endpoints, Kafka, Slack, Twilio, watsonx) are
+The external services (Ollama, OpenAI-compatible endpoints, Kafka, Slack, Twilio, A2A agents, watsonx) are
 provided by the [dbsdk mock server](../mock), so the results are deterministic and no cloud
 accounts or API keys are needed.
 
 - Java 8 or newer. Built with Maven into a single runnable jar.
 - Runs on any machine that can reach the Mapepire server, including the IBM i itself.
-- 136 tests, covering every HTTP-calling toolkit function and its configuration.
+- 153 tests, covering every HTTP-calling toolkit function and its configuration.
 
 ## How it fits together
 
@@ -152,13 +152,15 @@ Exit status: `0` all tests passed, `1` at least one test failed, `2` usage or en
 | `kafka` | `kafka_publish` (stored records, explicit topic, no key, request envelope, errors) and configuration |
 | `slack` | `slack_sendmessage` (job webhook and explicit webhook) and configuration |
 | `twilio` | `twilio_sendsms` (status, request fields, errors) and configuration, including the base URL setting (`twilio_getbaseurl` and its setters) |
+| `a2a` | `a2a_send_message`, `a2a_send_message_json`, `a2a_get_task`, `a2a_cancel_task` and `a2a_get_agent_card` against the mock A2A agent: request shape, the `A2A-Version` and bearer headers, continuing an input-required task, polling a task started with `return_immediately`, canceling, errors (SQLSTATE 38002) and the base URL setting |
 | `watsonx` | `wx_authenticate`, `wx_generate` (default and explicit model, `parameters`, errors) and `wx_getmodels`; `parameters()`, `GetUrl`, the IAM and watsonx.ai base URL settings (`wx_GetIamBaseUrl`, `wx_GetMlBaseUrl` and their setters), API key and project settings, the token lifecycle (`wx_ShouldGetNewToken`, `wx_SetBearerTokenForJob`, `wx_logoutJob`), and `wx_generate` without a token |
-| `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (21), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), and the `CONF_*` admin procedures |
+| `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (24), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), and the `CONF_*` admin procedures |
 | `json` | `json_object_update`, using the cases formerly documented in `test/test_json_object_update.sql` |
 | `pase` | `pase_call` |
 
-The watsonx and Twilio tests point the toolkit at the mock with its base URL settings
-(`wx_SetIamBaseUrlForJob`, `wx_SetMlBaseUrlForJob`, `twilio_setbaseurlforjob`), so they need no
+The watsonx, Twilio and A2A tests point the toolkit at the mock with its base URL settings
+(`wx_SetIamBaseUrlForJob`, `wx_SetMlBaseUrlForJob`, `twilio_setbaseurlforjob`,
+`a2a_setbaseurlforjob`), so they need no
 host redirection. They need a toolkit build that includes those settings.
 
 ### Tests for open bugs (`known-issue`)

@@ -16,9 +16,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-/** All mutable server state: issued watsonx tokens, recorded requests and Kafka topic contents. */
+/** All mutable server state: issued watsonx tokens, recorded requests, Kafka topic contents and A2A tasks. */
 public final class MockState {
 
+    private final Map<String, ObjectNode> m_a2aTasks = new ConcurrentHashMap<String, ObjectNode>();
+    private final Map<String, String> m_a2aPending = new ConcurrentHashMap<String, String>();
     private final MockConfig m_config;
     private final Map<String, List<JsonNode>> m_kafkaTopics = new TreeMap<String, List<JsonNode>>();
     private final AtomicLong m_requestSeq = new AtomicLong();
@@ -60,6 +62,20 @@ public final class MockState {
             m_requests.clear();
             return count;
         }
+    }
+
+    /**
+     * @return the A2A tasks the mock has created, by task id. Handlers must synchronize on the map when they change a task.
+     */
+    public Map<String, ObjectNode> getA2aTasks() {
+        return m_a2aTasks;
+    }
+
+    /**
+     * @return the reply text of A2A tasks that are still working, by task id. A task is completed with this text after it has been polled once.
+     */
+    public Map<String, String> getA2aPending() {
+        return m_a2aPending;
     }
 
     public MockConfig getConfig() {
@@ -225,6 +241,8 @@ public final class MockState {
     public void reset() {
         clearRequests();
         m_tokenExpiries.clear();
+        m_a2aTasks.clear();
+        m_a2aPending.clear();
         synchronized (m_kafkaTopics) {
             m_kafkaTopics.clear();
         }

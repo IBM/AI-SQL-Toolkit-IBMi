@@ -1,0 +1,81 @@
+---
+title: Examples
+Description: Examples
+sidebar:
+    order: 3
+---
+
+### Set the agent to call
+```sql
+call aisqltkt.a2a_setbaseurlforjob('https://agents.example.com/a2a/my-agent');
+call aisqltkt.a2a_setapikeyforjob('your-token');
+```
+
+### Look at the agent's Agent Card
+```sql
+values aisqltkt.a2a_get_agent_card_v1();
+
+-- The name and skills of the agent
+select card.name, card.skill_name
+  from json_table(aisqltkt.a2a_get_agent_card_v1(), 'lax $'
+    columns(
+      name varchar(200) path '$.name',
+      skill_name varchar(200) path '$.skills[0].name'
+    )) card;
+```
+
+### Ask the agent a question
+```sql
+values aisqltkt.a2a_send_message_v1('Which invoices are overdue?');
+```
+
+### Use the agent in a query
+```sql
+select customer, aisqltkt.a2a_send_message_v1('Draft a reminder for ' concat customer) as reminder
+  from overdue_customers
+  fetch first 5 rows only;
+```
+
+### Get the task id and state
+```sql
+select json_value(resp, 'lax $.task.id') as task_id,
+       json_value(resp, 'lax $.task.contextId') as context_id,
+       json_value(resp, 'lax $.task.status.state') as state
+  from (values aisqltkt.a2a_send_message_json_v1('Summarize last month''s orders')) as t(resp);
+```
+
+### Start a long task and poll it
+```sql
+-- Returns at once with a task that is probably still working
+values aisqltkt.a2a_send_message_json_v1('Reconcile the ledger', '{"return_immediately": true}');
+
+-- Ask for the task until its state is TASK_STATE_COMPLETED
+values aisqltkt.a2a_get_task_v1('the-task-id');
+
+-- The text of the result
+values aisqltkt.a2a_response_text_v1(aisqltkt.a2a_get_task_v1('the-task-id'));
+
+-- Give up on it
+values aisqltkt.a2a_cancel_task_v1('the-task-id');
+```
+
+### Answer an agent that asks for more input
+```sql
+-- The task state of the first answer is TASK_STATE_INPUT_REQUIRED
+values aisqltkt.a2a_send_message_json_v1('Book a flight');
+
+-- Continue the same task, with the ids from that answer
+values aisqltkt.a2a_send_message_v1(
+    'To Paris on Friday',
+    '{"task_id": "the-task-id", "context_id": "the-context-id"}'
+);
+```
+
+### Call a different agent for one statement
+```sql
+values aisqltkt.a2a_send_message_v1(
+    prompt   => 'Hello',
+    api_key_ => 'other-token',
+    base_url => 'https://agents.example.com/a2a/other-agent'
+);
+```

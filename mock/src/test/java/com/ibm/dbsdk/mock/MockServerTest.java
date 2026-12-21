@@ -393,6 +393,186 @@ class MockServerTest {
 
     // ---------------------------------------------------------------------------------------------
     @Nested
+    class A2a {
+
+        private static final String SEND = "/a2a/message:send";
+        private static final String VERSION = "A2A-Version";
+
+        private String message(final String _text, final String _extra) {
+            return "{\"message\":{\"messageId\":\"m-1\",\"role\":\"ROLE_USER\",\"parts\":[{\"text\":\"" + _text + "\"}]" + _extra + "}}";
+        }
+
+        private JsonNode send(final String _text) throws IOException {
+            final TestClient.Response r = m_client.postJson(SEND, message(_text, ""), VERSION, "1.0");
+            assertEquals(200, r.getStatus(), r.getBody());
+            return r.json();
+        }
+
+        /**
+         * The Agent Card points at the same base path and offers the HTTP+JSON binding; it needs no key.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void agentCard() throws IOException {
+            final TestClient.Response r = m_client.get("/a2a/.well-known/agent-card.json");
+            assertEquals(200, r.getStatus());
+            assertEquals("HTTP+JSON", r.json().at("/supportedInterfaces/0/protocolBinding").asText());
+            assertTrue(r.json().at("/supportedInterfaces/0/url").asText().endsWith("/a2a"), r.getBody());
+            assertEquals("echo", r.json().at("/skills/0/id").asText());
+        }
+
+        /**
+         * A message gets a completed task with the reply as an artifact.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void sendMessageReturnsCompletedTask() throws IOException {
+            final JsonNode task = send("Hello agent").get("task");
+            assertEquals("TASK_STATE_COMPLETED", task.at("/status/state").asText());
+            assertEquals("Mock a2a response from mock-agent: Hello agent", task.at("/artifacts/0/parts/0/text").asText());
+            assertTrue(task.get("id").asText().startsWith("task-"));
+            assertTrue(task.get("contextId").asText().startsWith("ctx-"));
+            final JsonNode recorded = m_client.get("/mock/requests?service=a2a").json().get(0);
+            // the JDK HTTP server normalizes header names to "A2a-version"
+            assertEquals("1.0", recorded.at("/headers/A2a-version").asText(), recorded.toString());
+        }
+
+        /**
+         * The A2A-Version header is required, as for a v1.0 agent.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void versionHeaderIsRequired() throws IOException {
+            final TestClient.Response r = m_client.postJson(SEND, message("hi", ""));
+            assertEquals(400, r.getStatus());
+            assertEquals("VERSION_NOT_SUPPORTED", r.json().at("/error/details/0/reason").asText());
+            assertEquals(400, m_client.postJson(SEND, message("hi", ""), VERSION, "0.3").getStatus());
+        }
+
+        @Test
+        void invalidRequests() throws IOException {
+            assertEquals(400, m_client.postJson(SEND, "{}", VERSION, "1.0").getStatus());
+            assertEquals(400, m_client.postJson(SEND, "{\"message\":{\"messageId\":\"m\",\"role\":\"user\",\"parts\":[{\"text\":\"x\"}]}}", VERSION, "1.0").getStatus());
+            assertEquals(405, m_client.get(SEND, VERSION, "1.0").getStatus());
+        }
+
+        /**
+         * A direct message instead of a task, a failing agent and the generic error directives.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void directives() throws IOException {
+            final JsonNode reply = send("hi [[mock:state=message]]");
+            assertFalse(reply.has("task"));
+            assertEquals("Mock a2a response from mock-agent: hi", reply.at("/message/parts/0/text").asText());
+            assertEquals("TASK_STATE_FAILED", send("hi [[mock:state=failed]]").at("/task/status/state").asText());
+            assertEquals("custom", send("hi [[mock:reply=custom]]").at("/task/artifacts/0/parts/0/text").asText());
+            final TestClient.Response err = m_client.postJson(SEND, message("hi [[mock:status=503]]", ""), VERSION, "1.0");
+            assertEquals(503, err.getStatus());
+            assertEquals("UNAVAILABLE", err.json().at("/error/status").asText());
+            assertTrue(m_client.postJson(SEND, message("hi [[mock:malformed]]", ""), VERSION, "1.0").json().path("task").isMissingNode());
+        }
+
+        /**
+         * A task that needs input accepts a follow-up message to the same task and then completes.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void inputRequiredThenContinued() throws IOException {
+            final JsonNode first = send("book [[mock:state=input-required]]").get("task");
+            assertEquals("TASK_STATE_INPUT_REQUIRED", first.at("/status/state").asText());
+            assertTrue(first.at("/status/message/parts/0/text").asText().contains("book"));
+            final String extra = ",\"taskId\":\"" + first.get("id").asText() + "\",\"contextId\":\"" + first.get("contextId").asText() + "\"";
+            final JsonNode second = m_client.postJson(SEND, message("tomorrow", extra), VERSION, "1.0").json().get("task");
+            assertEquals(first.get("id").asText(), second.get("id").asText());
+            assertEquals("TASK_STATE_COMPLETED", second.at("/status/state").asText());
+            // a finished task accepts no more messages, and an unknown one is not found
+            assertEquals(400, m_client.postJson(SEND, message("more", extra), VERSION, "1.0").getStatus());
+            final String unknown = ",\"taskId\":\"task-nope\"";
+            assertEquals(404, m_client.postJson(SEND, message("x", unknown), VERSION, "1.0").getStatus());
+        }
+
+        /**
+         * returnImmediately gives a working task that completes the second time it is fetched; history is limited by historyLength.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void returnImmediatelyThenPoll() throws IOException {
+            final TestClient.Response sent = m_client.postJson(SEND, message("slow", "").replace("}}", "},\"configuration\":{\"returnImmediately\":true,\"historyLength\":1}}"), VERSION, "1.0");
+            final JsonNode task = sent.json().get("task");
+            assertEquals("TASK_STATE_WORKING", task.at("/status/state").asText(), sent.getBody());
+            assertEquals(1, task.get("history").size());
+            assertFalse(task.has("artifacts"));
+            final String path = "/a2a/tasks/" + task.get("id").asText();
+            assertEquals("TASK_STATE_WORKING", m_client.get(path, VERSION, "1.0").json().at("/status/state").asText());
+            final JsonNode done = m_client.get(path + "?historyLength=5", VERSION, "1.0").json();
+            assertEquals("TASK_STATE_COMPLETED", done.at("/status/state").asText());
+            assertEquals("Mock a2a response from mock-agent: slow", done.at("/artifacts/0/parts/0/text").asText());
+            assertEquals(1, done.get("history").size());
+        }
+
+        @Test
+        void taskNotFound() throws IOException {
+            final TestClient.Response r = m_client.get("/a2a/tasks/task-nope", VERSION, "1.0");
+            assertEquals(404, r.getStatus());
+            assertEquals("TASK_NOT_FOUND", r.json().at("/error/details/0/reason").asText());
+            assertEquals(404, m_client.postJson("/a2a/tasks/task-nope:cancel", "{}", VERSION, "1.0").getStatus());
+        }
+
+        /**
+         * A working task can be canceled once; a finished task can not.
+         *
+         * @throws IOException
+         *             if a request fails
+         */
+        @Test
+        void cancelTask() throws IOException {
+            final String working = send("a [[mock:state=working]]").at("/task/id").asText();
+            final TestClient.Response canceled = m_client.postJson("/a2a/tasks/" + working + ":cancel", "{}", VERSION, "1.0");
+            assertEquals(200, canceled.getStatus());
+            assertEquals("TASK_STATE_CANCELED", canceled.json().at("/status/state").asText());
+            assertEquals(409, m_client.postJson("/a2a/tasks/" + working + ":cancel", "{}", VERSION, "1.0").getStatus());
+            final String done = send("b").at("/task/id").asText();
+            assertEquals(409, m_client.postJson("/a2a/tasks/" + done + ":cancel", "{}", VERSION, "1.0").getStatus());
+        }
+
+        /**
+         * With --a2a-api-key the endpoints need that bearer token, but the Agent Card stays public.
+         *
+         * @throws Exception
+         *             if the server cannot start or a request fails
+         */
+        @Test
+        void apiKeyIsEnforced() throws Exception {
+            final MockServer server = startExtraServer(new MockConfig().setQuiet(true).setA2aApiKey("agent-key"));
+            try {
+                final TestClient client = clientFor(server);
+                assertEquals(401, client.postJson(SEND, message("hi", ""), VERSION, "1.0").getStatus());
+                assertEquals(401, client.postJson(SEND, message("hi", ""), VERSION, "1.0", "Authorization", "Bearer wrong").getStatus());
+                assertEquals(200, client.postJson(SEND, message("hi", ""), VERSION, "1.0", "Authorization", "Bearer agent-key").getStatus());
+                final TestClient.Response card = client.get("/a2a/.well-known/agent-card.json");
+                assertEquals(200, card.getStatus());
+                assertTrue(card.json().has("securitySchemes"));
+            } finally {
+                server.stop();
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    @Nested
     class Slack {
 
         private static final String HOOK = "/services/T000/B000/XXXX";

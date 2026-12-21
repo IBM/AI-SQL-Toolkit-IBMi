@@ -74,6 +74,9 @@ final class ConfTest extends ToolkitTest {
             new Setting("twilio_setsidforme", "twilio_getsid", "twilio_sid", "ACconfAccountSid"),
             new Setting("twilio_setauthtokenforme", "twilio_getauthtoken", "twilio_authtoken", "conf-auth-token"),
             new Setting("twilio_setbaseurlforme", "twilio_getbaseurl", "twilio_baseurl", "http://conf-twilio.example:8080"),
+            new Setting("a2a_setbaseurlforme", "a2a_getbaseurl", "a2a_baseurl", "http://conf-a2a.example:8080/agent"),
+            new Setting("a2a_setapikeyforme", "a2a_getapikey", "a2a_apikey", "conf-a2a-key"),
+            new Setting("a2a_setversionforme", "a2a_getversion", "a2a_version", "0.3"),
             new Setting("wx_SetIamBaseUrlForMe", "wx_GetIamBaseUrl", "wx_iam_baseurl", "watsonx_iam_baseurl", "http://conf-iam.example:8080"),
             new Setting("wx_SetMlBaseUrlForMe", "wx_GetMlBaseUrl", "wx_ml_baseurl", "watsonx_ml_baseurl", "http://conf-ml.example:8080"));
         //@formatter:on

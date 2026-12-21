@@ -137,6 +137,10 @@ public final class AdminHandler extends ServiceHandler {
         endpoint(e, "kafka", "POST", "/topics/{topic}", "REST Proxy produce (kafka_publish_v1)");
         endpoint(e, "slack", "POST", "/services/{T}/{B}/{X}", "Incoming webhook (slack_sendmessage_v1)");
         endpoint(e, "twilio", "POST", "/2010-04-01/Accounts/{sid}/Messages.json", "Send SMS (twilio_sendsms_v1)");
+        endpoint(e, "a2a", "GET", "{base}/.well-known/agent-card.json", "Agent Card (a2a_get_agent_card_v1)");
+        endpoint(e, "a2a", "POST", "{base}/message:send", "Send message (a2a_send_message_v1, a2a_send_message_json_v1)");
+        endpoint(e, "a2a", "GET", "{base}/tasks/{id}", "Get task (a2a_get_task_v1)");
+        endpoint(e, "a2a", "POST", "{base}/tasks/{id}:cancel", "Cancel task (a2a_cancel_task_v1)");
         endpoint(e, "admin", "GET|DELETE", "/mock/requests", "Recorded requests (?service=&limit=)");
         endpoint(e, "admin", "GET", "/mock/kafka", "Published Kafka records");
         endpoint(e, "admin", "POST", "/mock/reset", "Clear all state");
