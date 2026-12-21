@@ -23,6 +23,11 @@ on:
   push:
     branches: ["main"]
 
+# Restrict GITHUB_TOKEN to the minimum permissions needed.
+# None of the jobs here write to the repo — they only build and upload artifacts.
+permissions:
+  contents: read
+
 jobs:
   build-mock:
     name: Build mock server
