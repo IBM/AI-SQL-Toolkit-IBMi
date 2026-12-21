@@ -156,6 +156,9 @@ Exit status: `0` all tests passed, `1` at least one test failed, `2` usage or en
 | `conf` | `conf_register_user`, `conf_initialize`, `conf_remove_user`, every `*forme` setter (21), precedence of job settings over `CONF`, multi-user row isolation (#21/#27), and the `CONF_*` admin procedures |
 | `json` | `json_object_update`, using the cases formerly documented in `test/test_json_object_update.sql` |
 | `pase` | `pase_call` |
+| `upgrade` | Schema migration (`DBSDK_V1` to `AISQLTKT`), install idempotency, and catalog routine verification |
+
+For full QA strategy, testing tiers, and guidelines, see [QA-STRATEGY.md](QA-STRATEGY.md).
 
 The watsonx and Twilio tests point the toolkit at the mock with its base URL settings
 (`wx_SetIamBaseUrlForJob`, `wx_SetMlBaseUrlForJob`, `twilio_setbaseurlforjob`), so they need no

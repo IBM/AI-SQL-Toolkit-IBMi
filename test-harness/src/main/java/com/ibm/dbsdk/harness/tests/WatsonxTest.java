@@ -232,6 +232,8 @@ final class WatsonxTest extends ToolkitTest {
         assertEquals("harness-token", value("aisqltkt.wx_JobBearerToken"));
         call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "short-token", Integer.valueOf(30));
         assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a token expiring within the 60-second margin");
+        call("wx_SetBearerTokenForJob(" + STR + ", " + INT + ")", "expired-token", Integer.valueOf(-10));
+        assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "a token that has already expired");
         call("wx_logoutJob()");
         assertEquals("Y", value("aisqltkt.wx_ShouldGetNewToken()"), "after logging out again");
     }

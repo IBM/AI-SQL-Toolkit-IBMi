@@ -24,6 +24,9 @@ public final class HarnessConfig {
     /** Tag for tests that fail until an open toolkit bug is fixed. */
     public static final String TAG_KNOWN_ISSUE = "known-issue";
 
+    /** Tag for upgrade and migration tests. */
+    public static final String TAG_UPGRADE = "upgrade";
+
     private static final Set<String> s_valueOptions = new HashSet<String>(Arrays.asList("-h", "--host", "-P", "--port", "-u", "--user", "--password", "--mock-host", "--mock-port", "--mock-url",
         "--query-timeout", "--skip", "--only", "--report-dir"));
 
@@ -202,7 +205,7 @@ public final class HarnessConfig {
             "      --version              Print the version and exit.",
             "  -?, --help                 Print this help and exit.",
             "",
-            "Tags: json, conf, ollama, openai, kafka, slack, twilio, watsonx, pase, known-issue",
+            "Tags: json, conf, ollama, openai, kafka, slack, twilio, watsonx, pase, upgrade, known-issue",
             "",
             "Exit status: 0 all tests passed, 1 a test failed, 2 usage or connection error.");
         //@formatter:on

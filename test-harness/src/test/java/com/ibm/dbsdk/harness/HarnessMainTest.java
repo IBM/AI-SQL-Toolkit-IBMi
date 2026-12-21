@@ -54,7 +54,7 @@ class HarnessMainTest {
         final Discovery d = discover();
         // @TestFactory children are only created at execution time, so they are not counted here
         assertTrue(d.m_count > 60, "expected the full suite, found " + d.m_count);
-        for (final String tag : new String[] { "json", "conf", "ollama", "openai", "kafka", "slack", "twilio", "watsonx", "pase", "known-issue" }) {
+        for (final String tag : new String[] { "json", "conf", "ollama", "openai", "kafka", "slack", "twilio", "watsonx", "pase", "upgrade", "known-issue" }) {
             assertTrue(d.m_tags.contains(tag), "no tests tagged " + tag);
         }
     }
