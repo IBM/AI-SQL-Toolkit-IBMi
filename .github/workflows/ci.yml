@@ -13,6 +13,9 @@
 # (make test) require a live IBM i and will be added in a follow-up workflow
 # once a self-hosted Actions runner is registered on the IBM i.
 #
+# Action versions are pinned to immutable commit SHAs (supply-chain hardening).
+# To update an action, replace both the SHA and the "# vX" comment beside it.
+#
 name: CI
 
 on:
@@ -26,10 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3  # v4
         with:
           distribution: temurin
           java-version: "17"
@@ -40,7 +43,7 @@ jobs:
         working-directory: mock
 
       - name: Upload mock server jar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: dbsdk-mock-server-jar
           path: mock/target/dbsdk-mock-server-*-jar-with-dependencies.jar
@@ -51,10 +54,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3  # v4
         with:
           distribution: temurin
           java-version: "17"
@@ -65,7 +68,7 @@ jobs:
         working-directory: test-harness
 
       - name: Upload harness jar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: dbsdk-test-harness-jar
           path: test-harness/target/dbsdk-test-harness-*-jar-with-dependencies.jar
@@ -73,7 +76,7 @@ jobs:
 
       - name: Upload surefire test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: surefire-reports
           path: test-harness/target/surefire-reports/
@@ -84,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
       - name: Check for tab characters in SQL files
         run: |
