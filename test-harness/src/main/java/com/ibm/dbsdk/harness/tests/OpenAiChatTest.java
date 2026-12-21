@@ -191,8 +191,8 @@ final class OpenAiChatTest extends ToolkitTest {
     @Test
     @DisplayName("model_id option overrides the job's model")
     void modelIdOptionOverridesJobModel() throws Exception {
-        assertEquals("Mock chat response from gemini-2.0-flash: Hi", chat("Hi", "{\"model_id\": \"gemini-2.0-flash\"}"));
-        assertEquals("gemini-2.0-flash", lastRequestJson("openai").path("model").asText());
+        assertEquals("Mock chat response from gemini-3.6-flash: Hi", chat("Hi", "{\"model_id\": \"gemini-3.6-flash\"}"));
+        assertEquals("gemini-3.6-flash", lastRequestJson("openai").path("model").asText());
     }
 
     @Test

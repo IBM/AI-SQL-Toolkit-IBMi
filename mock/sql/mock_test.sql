@@ -58,8 +58,8 @@ values aisqltkt.openai_compatible_generate_v1('fallback path [[mock:malformed]]'
 -- Expected: Mock chat response from llama3: Hello Gemini
 values aisqltkt.openai_compatible_chat_generate_v1('Hello Gemini');
 
--- Expected: Mock chat response from gemini-2.0-flash: Hi   (base_url overrides the job settings)
-values aisqltkt.openai_compatible_chat_generate_v1('Hi', '{"model_id": "gemini-2.0-flash", "temperature": 0.2}',
+-- Expected: Mock chat response from gemini-3.6-flash: Hi   (base_url overrides the job settings)
+values aisqltkt.openai_compatible_chat_generate_v1('Hi', '{"model_id": "gemini-3.6-flash", "temperature": 0.2}',
                                                 NULL, 'http://MOCKHOST:8888/v1beta/openai');
 
 -- Expected: SQLSTATE 38002 ("HTTP response code was 429")
