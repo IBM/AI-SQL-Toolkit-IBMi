@@ -52,6 +52,15 @@ Change `dbsdk_v1` to `aisqltkt` in:
 - CL programs and job descriptions that add the library to the library list (`ADDLIBLE`)
 - `CALL PGM(DBSDK_V1/CFGMENU)` becomes `CALL PGM(AISQLTKT/CFGMENU)` (the `CFG*` admin programs are built into the new schema by `src/admin/Makefile`)
 
+<Aside type="note" title="watsonx: logging in is automatic">
+`wx_generate_v1` now gets its own access token, so code that logs in first can be simplified:
+
+- Remove calls to `wx_ShouldGetNewToken`. It no longer exists.
+- Calling `wx_authenticate_v1` before `wx_generate_v1` is optional. If login fails it now signals SQLSTATE `38001` with the reason, instead of returning `N`, so check for the error and not for `N`.
+- `wx_generate_v1` signals SQLSTATE `38002` with the HTTP status and watsonx.ai's message when it does not return text. If watsonx.ai rejects the token (HTTP 401), the job's token is discarded and the next call logs in again.
+- The default model of `wx_generate_v1` is now `meta-llama/llama-3-3-70b-instruct`. Pass `model_id` to use another one.
+</Aside>
+
 Other users and programs need authority to the new schema. `GRANT`s made on `DBSDK_V1` do not carry over.
 
 ## 4. Check and clean up

@@ -7,24 +7,28 @@ sidebar:
 
 ## Examples
 
-### Login
+### Settings
+
+Set the API key and project ID for the current job:
 
 ```sql
-call aisqltkt.wx_logoutjob();
 call aisqltkt.wx_setapikeyforjob('x');
 call aisqltkt.wx_setprojectidforjob('y');
-
--- Should return Y
-values aisqltkt.wx_ShouldGetNewToken();
-
--- Should return Y
-values aisqltkt.wx_authenticate_v1();
-
--- Should return N
-values aisqltkt.wx_ShouldGetNewToken();
 ```
 
+Or save them for your user profile, so that every job uses them (this is what the `CFGWX` admin menu does):
+
+```sql
+call aisqltkt.wx_setapikeyforme('x');
+call aisqltkt.wx_setprojectidforme('y');
+call aisqltkt.wx_setregionforme('eu-de');
+```
+
+A job setting takes precedence over the user profile setting. Changing the key with `wx_setapikeyforjob` also discards the access token the job already has.
+
 ### Generate
+
+There is no separate login step: `wx_generate_v1` gets an access token when it needs one. If it cannot, it signals SQLSTATE `38001` with the reason, for example that no API key is set or that IBM Cloud refused the key.
 
 ```sql
 values aisqltkt.wx_generate_v1('Hello world');
@@ -37,6 +41,29 @@ values aisqltkt.wx_generate_v1('Hello world', model_id => 'ibm/granite-3-8b-inst
 ```sql
 values aisqltkt.parameters(temperature => 0.5, time_limit => 1000);
 values aisqltkt.wx_generate_v1('Hello world', parameters => aisqltkt.parameters(temperature => 0.5, time_limit => 1000));
+```
+
+### Errors
+
+Problems are reported as SQL errors, and the message says why. The response from watsonx.ai is also written to the job log.
+
+| SQLSTATE | When | Message starts with |
+|---|---|---|
+| `38001` | The job could not log in | `No watsonx API key is set...` or `watsonx login failed: IAM returned HTTP <status>: <IBM Cloud's message>` |
+| `38002` | watsonx.ai did not return generated text | `watsonx request failed (HTTP <status>): <watsonx.ai's message>` |
+
+The messages never contain the API key.
+
+#### A rejected token
+
+A token can be rejected before it expires, for example if it was revoked. That call fails with `38002` and `HTTP 401` in the message. The toolkit then discards the job's token, so you do not have to do anything except call again, and the next call logs in with a new token. The failed call is not repeated for you.
+
+```sql
+values aisqltkt.wx_generate_v1('Hello world');
+-- SQL0438 (SQLSTATE 38002): watsonx request failed (HTTP 401): Failed to authenticate the request due to invalid token ...
+
+values aisqltkt.wx_generate_v1('Hello world');
+-- logs in again and returns the generated text
 ```
 
 ### Infer

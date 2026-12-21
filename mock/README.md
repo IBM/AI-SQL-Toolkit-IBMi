@@ -158,9 +158,9 @@ redirect the hosts instead:
    ```
    Remove the entry with `QSYS/RMVTCPHTE` when you are done.
 
-`wx_generate_v1` needs a `version` query parameter, just like the real API. `aisqltkt.GetUrl` only
-adds it when the `aisqltkt.wx_apiVersion` global variable is set, so run
-`set aisqltkt.wx_apiVersion = '2023-07-07';` first. The variable defaults to NULL.
+`wx_generate_v1` needs a `version` query parameter, just like the real API. `aisqltkt.GetUrl` always
+adds it: the `aisqltkt.wx_apiVersion` global variable, then the `CONF` setting, then the default
+`2023-07-07`.
 
 ## Exercising the whole toolkit
 

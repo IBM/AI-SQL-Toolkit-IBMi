@@ -210,6 +210,22 @@ abstract class ToolkitTest {
         return body;
     }
 
+    /**
+     * Get the newest requests the mock recorded for a service. If the mock cannot be reached from this machine, the calling test is skipped from this point on rather than failed.
+     *
+     * @param _service
+     *            the mock service name
+     * @param _limit
+     *            the most requests to return
+     * @return up to {@code _limit} recorded requests, oldest first
+     * @throws IOException
+     *             if the mock stops responding
+     */
+    JsonNode recentRequests(final String _service, final int _limit) throws IOException {
+        assumeTrue(null == m_mockProblem, "mock server not reachable from this machine (" + m_mockProblem + "); cannot check what was sent");
+        return m_mock.recentRequests(_service, _limit);
+    }
+
     MockClient mock() {
         assumeTrue(null == m_mockProblem, "mock server not reachable from this machine (" + m_mockProblem + ")");
         return m_mock;
