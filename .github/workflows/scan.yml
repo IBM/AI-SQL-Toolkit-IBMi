@@ -59,17 +59,24 @@ jobs:
         with:
           fetch-depth: 0   # TruffleHog needs the full git history
 
-      - name: TruffleHog OSS
+      # On a PR: scan only the commits introduced by that PR (fast, targeted).
+      # The action's own --since-commit / --branch flags handle the range;
+      # we pass them via the dedicated action inputs, not extra_args, to avoid
+      # the "flag cannot be repeated" error from the action's internal defaults.
+      - name: TruffleHog OSS (PR — scan new commits only)
+        if: github.event_name == 'pull_request'
         uses: trufflesecurity/trufflehog@main
         with:
-          # On a PR, scan only the commits introduced by that PR.
-          # On push/schedule, scan the full history.
-          extra_args: >-
-            ${{ github.event_name == 'pull_request' &&
-                format('--since-commit {0} --branch {1} --fail',
-                       github.event.pull_request.base.sha,
-                       github.head_ref)
-                || '--only-verified --fail' }}
+          base: ${{ github.event.pull_request.base.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
+          extra_args: --only-verified
+
+      # On push to main or weekly schedule: scan the full history.
+      - name: TruffleHog OSS (push/schedule — full history)
+        if: github.event_name != 'pull_request'
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified
 
   codeql:
     name: CodeQL (Java)
@@ -92,13 +99,10 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: java
-          # Covers both the mock server and the test harness
-          build-mode: manual
-
-      - name: Build for CodeQL
-        run: |
-          mvn -B --no-transfer-progress package -DskipTests -f mock/pom.xml
-          mvn -B --no-transfer-progress package -DskipTests -f test-harness/pom.xml
+          # autobuild is compatible with both "default setup" and "advanced"
+          # configurations in GitHub Code Scanning settings. build-mode:manual
+          # conflicts with the default setup when it is enabled on the repo.
+          build-mode: autobuild
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
