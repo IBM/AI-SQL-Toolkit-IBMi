@@ -1,18 +1,18 @@
 **FREE
 //==============================================================================
-// DBSDK Configuration Administration - User Management Program
+// AI-SQL-Toolkit-IBMi Configuration Administration - User Management Program
 //==============================================================================
 // Purpose: User management program with add, change, delete, and display
 //          Simple list display (no subfile)
 //
 // Compilation:
-//   CRTSQLRPGI PGM(AISQLTKT/CFGUSER) +
-//             SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGUSER.rpgle') +
-//             COMMIT(*NONE) +
-//             DBGVIEW(*SOURCE) +
-//             COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
-//             USRPRF(*OWNER) +
-//             CVTCCSID(*JOB)
+//   CRTSQLRPGI OBJ(AISQLTKT/CFGUSER) +
+//              SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/rpgle/CFGUSER.rpgle') +
+//              COMMIT(*NONE) +
+//              DBGVIEW(*SOURCE) +
+//              COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
+//              USRPRF(*OWNER) +
+//              CVTCCSID(*JOB)
 //
 // Author: AI-SDK-Db2-IBMi Project
 // Date: 2026-03-22

@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_UPDATE_SLACK Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_UPDATE_SLACK Procedure
 -- ============================================================================
 -- Purpose: Update Slack messaging configuration for a specific user in the
 --          AISQLTKT.CONF table. Modifies webhook URL settings for Slack
 --          integration.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_slack.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_update_slack.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

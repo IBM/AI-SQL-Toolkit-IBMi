@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_UPDATE_OLLAMA Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_UPDATE_OLLAMA Procedure
 -- ============================================================================
 -- Purpose: Update Ollama AI configuration for a specific user in the
 --          AISQLTKT.CONF table. Modifies protocol, server address, port,
 --          and model settings.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_ollama.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_update_ollama.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

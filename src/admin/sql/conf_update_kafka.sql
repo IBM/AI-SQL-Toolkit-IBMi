@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_UPDATE_KAFKA Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_UPDATE_KAFKA Procedure
 -- ============================================================================
 -- Purpose: Update Kafka messaging configuration for a specific user in the
 --          AISQLTKT.CONF table. Modifies protocol, broker address, port,
 --          and topic settings.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_kafka.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_update_kafka.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

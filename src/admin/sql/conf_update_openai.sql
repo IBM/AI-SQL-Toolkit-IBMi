@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_UPDATE_OPENAI Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_UPDATE_OPENAI Procedure
 -- ============================================================================
 -- Purpose: Update OpenAI Compatible API configuration for a specific user in
 --          the AISQLTKT.CONF table. Modifies protocol, server address, port,
 --          model, API key, and base path settings.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_openai.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_update_openai.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

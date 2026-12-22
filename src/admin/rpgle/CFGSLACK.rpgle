@@ -1,17 +1,16 @@
 **FREE
 //==============================================================================
-// DBSDK Configuration Administration - Slack Configuration Program
+// AI-SQL-Toolkit-IBMi Configuration Administration - Slack Configuration Program
 //==============================================================================
 // Purpose: Slack configuration screen for editing user settings
 //
 // Compilation:
-//   CRTBNDRPG PGM(AISQLTKT/CFGSLACK) +
-//             SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGSLACK.rpgle') +
-//             DFTACTGRP(*NO) +
-//             ACTGRP(*NEW) +
-//             DBGVIEW(*SOURCE) +
-//             OPTION(*EVENTF) +
-//             USRPRF(*OWNER)
+//   CRTSQLRPGI OBJ(AISQLTKT/CFGSLACK) +
+//              SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/rpgle/CFGSLACK.rpgle') +
+//              COMMIT(*NONE) +
+//              DBGVIEW(*SOURCE) +
+//              COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
+//              USRPRF(*OWNER)
 //
 // Author: AI-SDK-Db2-IBMi Project
 // Date: 2026-03-22

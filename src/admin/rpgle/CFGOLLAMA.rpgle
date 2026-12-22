@@ -1,17 +1,16 @@
 **FREE
 //==============================================================================
-// DBSDK Configuration Administration - Ollama Configuration Program
+// AI-SQL-Toolkit-IBMi Configuration Administration - Ollama Configuration Program
 //==============================================================================
 // Purpose: Ollama configuration screen for editing user settings
 //
 // Compilation:
-//   CRTBNDRPG PGM(AISQLTKT/CFGOLLAMA) +
-//             SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGOLLAMA.rpgle') +
-//             DFTACTGRP(*NO) +
-//             ACTGRP(*NEW) +
-//             DBGVIEW(*SOURCE) +
-//             OPTION(*EVENTF) +
-//             USRPRF(*OWNER)
+//   CRTSQLRPGI OBJ(AISQLTKT/CFGOLLAMA) +
+//              SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/rpgle/CFGOLLAMA.rpgle') +
+//              COMMIT(*NONE) +
+//              DBGVIEW(*SOURCE) +
+//              COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
+//              USRPRF(*OWNER)
 //
 // Author: AI-SDK-Db2-IBMi Project
 // Date: 2026-03-22

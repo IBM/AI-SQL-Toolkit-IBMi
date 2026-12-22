@@ -1,18 +1,17 @@
 **FREE
 //==============================================================================
-// DBSDK Configuration Administration - Main Menu Program
+// AI-SQL-Toolkit-IBMi Configuration Administration - Main Menu Program
 //==============================================================================
-// Purpose: Main menu controller for DBSDK configuration administration
+// Purpose: Main menu controller for AI-SQL-Toolkit-IBMi configuration administration
 //          Routes user to appropriate configuration programs
 //
 // Compilation:
-//   CRTBNDRPG PGM(AISQLTKT/CFGMENU) +
-//             SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGMENU.rpgle') +
-//             DFTACTGRP(*NO) +
-//             ACTGRP(*NEW) +
-//             DBGVIEW(*SOURCE) +
-//             OPTION(*EVENTF) +
-//             USRPRF(*OWNER)
+//   CRTSQLRPGI OBJ(AISQLTKT/CFGMENU) +
+//              SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/rpgle/CFGMENU.rpgle') +
+//              COMMIT(*NONE) +
+//              DBGVIEW(*SOURCE) +
+//              COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
+//              USRPRF(*OWNER)
 //
 // Author: AI-SDK-Db2-IBMi Project
 // Date: 2026-03-22
