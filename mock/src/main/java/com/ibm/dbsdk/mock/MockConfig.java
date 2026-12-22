@@ -15,7 +15,9 @@ public final class MockConfig {
     public static final int DEFAULT_PORT = 8888;
 
     private static final Set<String> s_valueOptions = new HashSet<String>(Arrays.asList("-p", "--port", "--https-port", "-b", "--bind", "--keystore", "--keystore-password", "--watsonx-apikey",
-        "--openai-api-key", "--openai-flavor", "--twilio-auth-token", "--token-ttl", "--max-recorded"));
+        "--openai-api-key", "--a2a-api-key", "--openai-flavor", "--twilio-auth-token", "--token-ttl", "--max-recorded"));
+
+    private String m_a2aApiKey = null;
 
     private String m_bindAddress = "0.0.0.0";
 
@@ -162,6 +164,7 @@ public final class MockConfig {
             "Credential options (when omitted, any non-empty credential is accepted):",
             "      --watsonx-apikey <key>   The only IBM Cloud API key IAM will accept.",
             "      --openai-api-key <key>   Bearer key required by the OpenAI-compatible endpoints.",
+            "      --a2a-api-key <key>      Bearer key required by the A2A agent endpoints.",
             "      --twilio-auth-token <t>  Twilio auth token required for HTTP Basic auth.",
             "",
             "Behaviour options:",
@@ -179,6 +182,8 @@ public final class MockConfig {
             "  [[mock:reply=some text]]     Use this exact text as the generated reply.",
             "  [[mock:malformed]]           Return 200 with a body missing the expected fields.",
             "  [[mock:record-error]]        Kafka only: 200 with an error in offsets[0].",
+            "  [[mock:state=working]]       A2A only: answer with a task in this state (working,",
+            "                               input-required, failed) or state=message for a direct message.",
             "",
             "Inspection endpoints: GET /mock/health, GET|DELETE /mock/requests, GET /mock/kafka,",
             "                      POST /mock/reset, POST /mock/shutdown");
@@ -220,6 +225,8 @@ public final class MockConfig {
             m_watsonxApiKey = _value;
         } else if ("--openai-api-key".equals(_name)) {
             m_openAiApiKey = _value;
+        } else if ("--a2a-api-key".equals(_name)) {
+            m_a2aApiKey = _value;
         } else if ("--openai-flavor".equals(_name)) {
             m_openAiFlavor = parseFlavor(_value);
         } else if ("--twilio-auth-token".equals(_name)) {
@@ -231,6 +238,10 @@ public final class MockConfig {
         } else {
             throw new IllegalArgumentException("Unknown option: " + _name);
         }
+    }
+
+    public String getA2aApiKey() {
+        return m_a2aApiKey;
     }
 
     public String getBindAddress() {
@@ -310,6 +321,11 @@ public final class MockConfig {
         } catch (final IllegalArgumentException _e) {
             throw new IllegalArgumentException("--openai-flavor must be one of: openai, gemini", _e);
         }
+    }
+
+    public MockConfig setA2aApiKey(final String _a2aApiKey) {
+        m_a2aApiKey = _a2aApiKey;
+        return this;
     }
 
     public MockConfig setBindAddress(final String _bindAddress) {

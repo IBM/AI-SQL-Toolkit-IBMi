@@ -37,6 +37,11 @@ create or replace variable aisqltkt.twilio_sid         varchar(1000) ccsid 1208 
 create or replace variable aisqltkt.twilio_authtoken   varchar(1000) ccsid 1208 default NULL;
 create or replace variable aisqltkt.twilio_baseurl     varchar(1000) ccsid 1208 default NULL;
 
+-- variables for A2A (Agent2Agent protocol)
+create or replace variable aisqltkt.a2a_baseurl        varchar(1000) ccsid 1208 default NULL;
+create or replace variable aisqltkt.a2a_apikey         varchar(8000) ccsid 1208 default NULL;
+create or replace variable aisqltkt.a2a_version        varchar(16)   ccsid 1208 default NULL;
+
 create or replace table aisqltkt.conf
       (
           USRPRF varchar(10),
@@ -67,6 +72,9 @@ create or replace table aisqltkt.conf
           watsonx_iam_baseurl varchar(1000) ccsid 1208 default NULL,
           watsonx_ml_baseurl varchar(1000) ccsid 1208 default NULL,
           twilio_baseurl varchar(1000) ccsid 1208 default NULL,
+          a2a_baseurl varchar(1000) ccsid 1208 default NULL,
+          a2a_apikey varchar(8000) ccsid 1208 default NULL,
+          a2a_version varchar(16) ccsid 1208 default NULL,
         PRIMARY KEY(USRPRF)
       )
       on replace preserve rows;

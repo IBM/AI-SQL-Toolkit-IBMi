@@ -10,6 +10,7 @@
 --
 -- Prompt directives let you exercise error paths from SQL:
 --   [[mock:status=500]]  [[mock:delay=2000]]  [[mock:reply=text]]  [[mock:malformed]]
+--   [[mock:state=working|input-required|failed|message]]   (A2A only)
 -- =============================================================================================
 
 
@@ -100,6 +101,46 @@ values aisqltkt.slack_sendmessage_v1('nope [[mock:status=403]]');
 
 
 -- ---------------------------------------------------------------------------------------------
+-- A2A (Agent2Agent protocol)
+-- ---------------------------------------------------------------------------------------------
+call aisqltkt.a2a_setbaseurlforjob('http://MOCKHOST:8888/a2a');
+-- Only needed if the mock was started with --a2a-api-key agent-key
+call aisqltkt.a2a_setapikeyforjob('agent-key');
+
+-- Expected: the Agent Card JSON, with HTTP+JSON in supportedInterfaces and the skill "echo"
+values aisqltkt.a2a_get_agent_card_v1();
+
+-- Expected: Mock a2a response from mock-agent: Hello agent
+values aisqltkt.a2a_send_message_v1('Hello agent');
+
+-- Expected: {"task": {"id": "task-...", "status": {"state": "TASK_STATE_COMPLETED"}, "artifacts": [...]}}
+values aisqltkt.a2a_send_message_json_v1('Hello agent');
+
+-- Expected: Mock a2a response from mock-agent: hi   (a direct message, no task)
+values aisqltkt.a2a_send_message_v1('hi [[mock:state=message]]');
+
+-- Expected: Mock agent needs more input to answer: book a table   (the task state is TASK_STATE_INPUT_REQUIRED)
+values aisqltkt.a2a_send_message_v1('book a table [[mock:state=input-required]]');
+
+-- Poll a task. return_immediately makes the mock answer with a working task, and the task completes
+-- the second time it is fetched. The variable holds the id of the task that the agent made.
+create or replace variable aisqltkt.a2a_demo_task varchar(200) ccsid 1208;
+set aisqltkt.a2a_demo_task = json_value(
+  aisqltkt.a2a_send_message_json_v1('slow job', '{"return_immediately": true}'), 'lax $.task.id');
+-- Expected: TASK_STATE_WORKING
+values json_value(aisqltkt.a2a_get_task_v1(aisqltkt.a2a_demo_task), 'lax $.status.state');
+-- Expected: TASK_STATE_COMPLETED
+values json_value(aisqltkt.a2a_get_task_v1(aisqltkt.a2a_demo_task), 'lax $.status.state');
+-- Expected: Mock a2a response from mock-agent: slow job
+values aisqltkt.a2a_response_text_v1(aisqltkt.a2a_get_task_v1(aisqltkt.a2a_demo_task));
+-- Expected: SQLSTATE 38002 (the task is finished, so it can't be canceled)
+values aisqltkt.a2a_cancel_task_v1(aisqltkt.a2a_demo_task);
+
+-- Expected: SQLSTATE 38002 (HTTP 503)
+values aisqltkt.a2a_send_message_v1('agent down [[mock:status=503]]');
+
+
+-- ---------------------------------------------------------------------------------------------
 -- watsonx.ai and Twilio
 --
 -- These call https://iam.cloud.ibm.com, https://<region>.ml.cloud.ibm.com and
@@ -171,3 +212,6 @@ set aisqltkt.slack_webhook = NULL;
 set aisqltkt.twilio_sid = NULL;
 set aisqltkt.twilio_authtoken = NULL;
 set aisqltkt.twilio_number = NULL;
+set aisqltkt.a2a_baseurl = NULL;
+set aisqltkt.a2a_apikey = NULL;
+drop variable aisqltkt.a2a_demo_task;

@@ -85,6 +85,21 @@ final class TestClient {
     }
 
     /**
+     * GET with extra headers.
+     *
+     * @param _path
+     *            the request path
+     * @param _headers
+     *            extra headers as alternating names and values
+     * @return the response
+     * @throws IOException
+     *             if the request fails
+     */
+    Response get(final String _path, final String... _headers) throws IOException {
+        return request("GET", _path, null, headers(_headers));
+    }
+
+    /**
      * POST a form-encoded body.
      *
      * @param _path

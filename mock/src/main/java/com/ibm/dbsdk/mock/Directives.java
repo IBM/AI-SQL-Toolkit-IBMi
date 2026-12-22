@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
  * <li>{@code [[mock:reply=TEXT]]} use TEXT verbatim as the generated reply. TEXT ends at the first {@code ]]}, so it may contain single brackets (e.g. a JSON array)</li>
  * <li>{@code [[mock:malformed]]} respond 200 with a body lacking the expected fields</li>
  * <li>{@code [[mock:record-error]]} (Kafka) respond 200 with an error in {@code offsets[0]}</li>
+ * <li>{@code [[mock:state=NAME]]} (A2A) answer with a task in that state ({@code working}, {@code input-required}, {@code failed}) or with a direct {@code message}</li>
  * </ul>
  */
 public final class Directives {
@@ -22,7 +23,7 @@ public final class Directives {
 
     private static final Pattern s_directivePattern = Pattern.compile("\\[\\[mock:([A-Za-z_-]+)(?:=(.*?))?\\]\\]", Pattern.DOTALL);
 
-    private static final Directives s_none = new Directives(null, 0, null, false, false);
+    private static final Directives s_none = new Directives(null, 0, null, false, false, null);
 
     private final long m_delayMs;
 
@@ -31,6 +32,8 @@ public final class Directives {
     private final boolean m_recordError;
 
     private final String m_reply;
+
+    private final String m_state;
 
     private final Integer m_status;
 
@@ -45,13 +48,16 @@ public final class Directives {
      *            whether a malformed response was requested
      * @param _recordError
      *            whether a Kafka record error was requested
+     * @param _state
+     *            the requested A2A task state, or null
      */
-    private Directives(final Integer _status, final long _delayMs, final String _reply, final boolean _malformed, final boolean _recordError) {
+    private Directives(final Integer _status, final long _delayMs, final String _reply, final boolean _malformed, final boolean _recordError, final String _state) {
         m_status = _status;
         m_delayMs = _delayMs;
         m_reply = _reply;
         m_malformed = _malformed;
         m_recordError = _recordError;
+        m_state = _state;
     }
 
     /**
@@ -67,6 +73,7 @@ public final class Directives {
         String reply = null;
         boolean malformed = false;
         boolean recordError = false;
+        String state = null;
         boolean found = false;
         for (final String text : _texts) {
             if (null == text) {
@@ -85,6 +92,8 @@ public final class Directives {
                     reply = value;
                 } else if ("malformed".equals(name)) {
                     malformed = true;
+                } else if ("state".equals(name)) {
+                    state = value.trim().toLowerCase(Locale.ROOT);
                 } else if ("record-error".equals(name) || "record_error".equals(name)) {
                     recordError = true;
                 } else {
@@ -92,7 +101,7 @@ public final class Directives {
                 }
             }
         }
-        return found ? new Directives(status, delay, reply, malformed, recordError) : s_none;
+        return found ? new Directives(status, delay, reply, malformed, recordError, state) : s_none;
     }
 
     /**
@@ -170,6 +179,13 @@ public final class Directives {
 
     public String getReply() {
         return m_reply;
+    }
+
+    /**
+     * @return the requested A2A task state in lower case (for example {@code input-required}), or null
+     */
+    public String getState() {
+        return m_state;
     }
 
     public Integer getStatus() {

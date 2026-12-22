@@ -149,7 +149,7 @@ public final class MockClient {
      * Get the most recent request the mock recorded for a service.
      *
      * @param _service
-     *            the service name: watsonx, ollama, openai, kafka, slack or twilio
+     *            the service name: watsonx, ollama, openai, kafka, slack, twilio or a2a
      * @return the recorded request, or null if there is none
      * @throws IOException
      *             if the mock cannot be reached

@@ -50,6 +50,11 @@ export default defineConfig({
 					collapsed: true
 				},
 				{
+					label: 'A2A agents',
+					items: [{ autogenerate: { directory: 'a2a' } }],
+					collapsed: true
+				},
+				{
 					label: 'Other Useful links (external)',
 					items: [
 						// Using `slug` for internal links.

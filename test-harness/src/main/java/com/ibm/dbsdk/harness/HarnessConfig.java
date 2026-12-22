@@ -202,7 +202,7 @@ public final class HarnessConfig {
             "      --version              Print the version and exit.",
             "  -?, --help                 Print this help and exit.",
             "",
-            "Tags: json, conf, ollama, openai, kafka, slack, twilio, watsonx, pase, known-issue",
+            "Tags: json, conf, ollama, openai, kafka, slack, twilio, a2a, watsonx, pase, known-issue",
             "",
             "Exit status: 0 all tests passed, 1 a test failed, 2 usage or connection error.");
         //@formatter:on

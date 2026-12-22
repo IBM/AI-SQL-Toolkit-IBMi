@@ -52,6 +52,7 @@ java -jar dbsdk-mock-server-1.0.0-jar-with-dependencies.jar --openai-flavor gemi
 | `-b, --bind <addr>` | `0.0.0.0` | Bind address |
 | `--watsonx-apikey <key>` | any | The only IBM Cloud API key IAM accepts |
 | `--openai-api-key <key>` | none | Bearer key the OpenAI-compatible endpoints require |
+| `--a2a-api-key <key>` | none | Bearer key the A2A agent endpoints require |
 | `--openai-flavor openai\|gemini` | `openai` | `gemini` returns 404 for the legacy `/completions` endpoint and rejects unknown chat request fields |
 | `--twilio-auth-token <t>` | any | Twilio auth token |
 | `--token-ttl <seconds>` | `3600` | Lifetime of issued watsonx tokens. Set it low to test token expiry. |
@@ -75,6 +76,10 @@ exercise failed authentication with a key like `-BAD`.
 | `kafka_publish_v1` | `POST /topics/{topic}` | Kafka REST Proxy v2. Records are stored and visible at `GET /mock/kafka`. |
 | `slack_sendmessage_v1` | `POST /services/{T}/{B}/{X}` | Plain-text `ok`, `no_text` or `invalid_payload`, like Slack |
 | `twilio_sendsms_v1` | `POST /2010-04-01/Accounts/{sid}/Messages.json` | Basic auth must use the account SID. Validates `To`, `From` and `Body`. |
+| `a2a_send_message_v1`, `a2a_send_message_json_v1` | `POST {basepath}/message:send` | A2A v1.0, HTTP+JSON binding. Requires the `A2A-Version: 1.0` header and a `ROLE_USER` message with a `messageId`. Answers with a completed task, or with a working task when `returnImmediately` is set. |
+| `a2a_get_task_v1` | `GET {basepath}/tasks/{id}` | A working task completes the second time it is fetched. Honours `historyLength`. |
+| `a2a_cancel_task_v1` | `POST {basepath}/tasks/{id}:cancel` | 409 if the task has finished |
+| `a2a_get_agent_card_v1` | `GET {basepath}/.well-known/agent-card.json` | Public, even when `--a2a-api-key` is set |
 
 Generated text is deterministic so you can assert on it:
 `Mock <provider> response from <model>: <prompt>`, for example
@@ -82,6 +87,7 @@ Generated text is deterministic so you can assert on it:
 
 The mock does **not** cover:
 - `pase_call_v1`, which runs locally through XMLSERVICE.
+- A2A streaming (`message:stream`, `tasks/{id}:subscribe`) and push notifications. The toolkit can't use them.
 - The `conf_*` and `*_set…forjob` / `*_set…forme` procedures. These only touch Db2, but they are
   exercised indirectly because the generate/publish functions read their settings.
 
@@ -97,9 +103,10 @@ text. The marker is removed before the prompt is echoed back.
 | `[[mock:reply=any text]]` | Return exactly this generated text. The text ends at the first `]]`. |
 | `[[mock:malformed]]` | Return 200 with a body that lacks the expected fields. This exercises the "return full response" fallback in the SQL functions. |
 | `[[mock:record-error]]` | Kafka only: return 200 with an error in `offsets[0]` |
+| `[[mock:state=NAME]]` | A2A only: `message` answers with a direct message instead of a task. `working`, `input-required` and `failed` answer with a task in that state. |
 
 Directives are read from the prompt (LLMs), the record value or key (Kafka), the `text` field
-(Slack), the `Body` (Twilio) and the API key (watsonx IAM).
+(Slack), the `Body` (Twilio), the text of the message (A2A) and the API key (watsonx IAM).
 
 ```sql
 values aisqltkt.ollama_generate_v1('hi [[mock:status=500]]');        -- SQLSTATE 38002
@@ -114,11 +121,11 @@ values aisqltkt.openai_compatible_generate_v1('[[mock:reply={"ok":true}]]');
 | `GET /mock/requests?service=slack&limit=5` | Recorded requests, oldest first. Each entry has the method, path, headers, raw and parsed body, and the response the mock sent. |
 | `DELETE /mock/requests` | Clear the request log |
 | `GET /mock/kafka` | Records published per topic |
-| `POST /mock/reset` | Clear requests, issued tokens and Kafka topics |
+| `POST /mock/reset` | Clear requests, issued tokens, Kafka topics and A2A tasks |
 | `POST /mock/shutdown` | Stop the server. Scripts should use this to stop it: on IBM i the JVM runs in its own job, so signalling the `java` process may not end it. |
 
-Service names used for filtering are `watsonx`, `ollama`, `openai`, `kafka`, `slack` and
-`twilio`.
+Service names used for filtering are `watsonx`, `ollama`, `openai`, `kafka`, `slack`, `twilio` and
+`a2a`.
 
 ## watsonx and Twilio
 
