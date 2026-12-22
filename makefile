@@ -13,7 +13,7 @@ JAVA_HOME ?= /QOpenSys/QIBM/ProdData/JavaVM/jdk80/64bit
 export JAVA_HOME
 endif
 
-.PHONY: all clean test test_all test-build
+.PHONY: all clean test test_all test-build admin admin-clean
 
 all: buildts.txt
 
@@ -22,6 +22,17 @@ all: buildts.txt
 
 buildts.txt: /qsys.lib/$(SCHEMA).lib  $(OBJS)
 	date > buildts.txt
+	@echo "================================================================="
+	@echo "AI-SQL-Toolkit-IBMi core build complete."
+	@echo "Optional: Run 'make admin' to build the 5250 green-screen admin tool."
+	@echo "================================================================="
+
+# Build the 5250 green-screen administration tool (requires ILE RPG and DDS compilers)
+admin: all
+	$(MAKE) -C src/admin all TARGET_LIB=$(SCHEMA)
+
+admin-clean:
+	$(MAKE) -C src/admin clean TARGET_LIB=$(SCHEMA)
 
 clean:
 	rm -rf .build buildts.txt

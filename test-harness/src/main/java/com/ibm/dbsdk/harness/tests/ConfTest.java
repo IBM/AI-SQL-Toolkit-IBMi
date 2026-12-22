@@ -195,6 +195,41 @@ final class ConfTest extends ToolkitTest {
         assertTrue(found, m_user + " not listed");
     }
 
+    /**
+     * If the 5250 admin green-screen tool has been compiled (make admin), verify all 16 CFG* objects
+     * exist in the schema. Skipped if CFGMENU is not installed.
+     *
+     * @throws SQLException
+     *             if catalog queries fail
+     */
+    @Test
+    @DisplayName("5250 admin display files and programs exist when built")
+    void adminObjectsExistWhenBuilt() throws SQLException {
+        final String count = value("(select count(*) from table(qsys2.object_statistics('AISQLTKT', '*PGM')) where objname = 'CFGMENU')");
+        assumeTrue(Integer.parseInt(count.trim()) > 0, "5250 admin objects (src/admin) are not built");
+
+        final List<String> expectedDspf = Arrays.asList("CFGMENUD", "CFGUSERD", "CFGWXD", "CFGOLLAMD", "CFGOPENAID", "CFGKAFKAD", "CFGSLACKD", "CFGTWILIOD");
+        final List<String> expectedPgm = Arrays.asList("CFGMENU", "CFGUSER", "CFGWX", "CFGOLLAMA", "CFGOPENAI", "CFGKAFKA", "CFGSLACK", "CFGTWILIO");
+
+        final List<Map<String, String>> dspfRows = db().queryRows("select objname from table(qsys2.object_statistics('AISQLTKT', '*FILE')) where objname like 'CFG%'");
+        final Set<String> actualDspf = new HashSet<String>();
+        for (final Map<String, String> row : dspfRows) {
+            actualDspf.add(row.get("OBJNAME").trim());
+        }
+        for (final String dspf : expectedDspf) {
+            assertTrue(actualDspf.contains(dspf), "Display file " + dspf + " missing from AISQLTKT");
+        }
+
+        final List<Map<String, String>> pgmRows = db().queryRows("select objname from table(qsys2.object_statistics('AISQLTKT', '*PGM')) where objname like 'CFG%'");
+        final Set<String> actualPgm = new HashSet<String>();
+        for (final Map<String, String> row : pgmRows) {
+            actualPgm.add(row.get("OBJNAME").trim());
+        }
+        for (final String pgm : expectedPgm) {
+            assertTrue(actualPgm.contains(pgm), "Program " + pgm + " missing from AISQLTKT");
+        }
+    }
+
     private List<Map<String, String>> confRows(final String _user) throws SQLException {
         return db().queryRows("select * from aisqltkt.conf where usrprf = " + USRPRF_MARKER, _user);
     }
