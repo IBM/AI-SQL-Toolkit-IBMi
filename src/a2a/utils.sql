@@ -172,12 +172,12 @@ end;
 -- **Description:** Sets the A2A protocol version to be used for the current job.
 --
 -- **Input parameters:**
--- - `VERSION` (required): The version, e.g. `1.0`. NULL clears the job setting, so the user profile
+-- - `API_VERSION` (required): The version, e.g. `1.0`. NULL clears the job setting, so the user profile
 --   setting or the default applies.
-create or replace procedure aisqltkt.a2a_setversionforjob(version varchar(16) ccsid 1208 default NULL)
+create or replace procedure aisqltkt.a2a_setversionforjob(api_version varchar(16) ccsid 1208 default NULL)
   modifies SQL DATA
 begin
-  set aisqltkt.a2a_version = version;
+  set aisqltkt.a2a_version = api_version;
 end;
 
 -- #### **Procedure:** `a2a_setversionforme`
@@ -186,14 +186,14 @@ end;
 -- across jobs).
 --
 -- **Input parameters:**
--- - `VERSION` (required): The version, e.g. `1.0`. NULL clears the user profile setting, so the
+-- - `API_VERSION` (required): The version, e.g. `1.0`. NULL clears the user profile setting, so the
 --   default applies.
-create or replace procedure aisqltkt.a2a_setversionforme(version varchar(16) ccsid 1208 default NULL)
+create or replace procedure aisqltkt.a2a_setversionforme(api_version varchar(16) ccsid 1208 default NULL)
   MODIFIES SQL DATA
   set option usrprf = *user, dynusrprf = *user, commit = *none
 begin
   MERGE INTO aisqltkt.conf tt USING (
-    SELECT CURRENT_USER AS usrprf, version AS a2a_version
+    SELECT CURRENT_USER AS usrprf, api_version AS a2a_version
       FROM sysibm.sysdummy1
   ) live
   ON tt.usrprf = live.usrprf
@@ -224,7 +224,8 @@ create or replace function aisqltkt.a2a_response_text_v1(resp clob(2G) ccsid 120
   not fenced
   set option usrprf = *user, dynusrprf = *user, commit = *none
 begin
-  declare result clob(2G) ccsid 1208 default NULL;
+  declare reply_text clob(2G) ccsid 1208 default NULL;
+  declare best_src integer default NULL;
   declare nl varchar(1) ccsid 1208 default '
 ';
 
@@ -232,59 +233,39 @@ begin
     return null;
   end if;
 
-  -- the artifacts of a task, either wrapped in a SendMessage response or as a bare task
+  -- The text parts of the first source that has any: the artifacts of a task (either wrapped in a
+  -- SendMessage response or bare), the status message of a task (where an agent asks for more input
+  -- or explains a failure), or a direct message from the agent. One loop over all of them, because
+  -- the compiler limits the combined size of the row variables of the FOR loops of a routine.
   for p as
-    select txt from json_table(resp, 'lax $.task.artifacts[*].parts[*]'
-      columns(txt clob(2G) ccsid 1208 path 'lax $.text')) as jt
+    select src, txt from (
+      select 1 as src, a.ord, a.txt from json_table(resp, 'lax $.task.artifacts[*].parts[*]'
+        columns(ord for ordinality, txt clob(1M) ccsid 1208 path 'lax $.text')) as a
+      union all
+      select 2, b.ord, b.txt from json_table(resp, 'lax $.artifacts[*].parts[*]'
+        columns(ord for ordinality, txt clob(1M) ccsid 1208 path 'lax $.text')) as b
+      union all
+      select 3, c.ord, c.txt from json_table(resp, 'lax $.task.status.message.parts[*]'
+        columns(ord for ordinality, txt clob(1M) ccsid 1208 path 'lax $.text')) as c
+      union all
+      select 4, d.ord, d.txt from json_table(resp, 'lax $.status.message.parts[*]'
+        columns(ord for ordinality, txt clob(1M) ccsid 1208 path 'lax $.text')) as d
+      union all
+      select 5, e.ord, e.txt from json_table(resp, 'lax $.message.parts[*]'
+        columns(ord for ordinality, txt clob(1M) ccsid 1208 path 'lax $.text')) as e
+    ) as parts
+    where txt is not null
+    order by src, ord
   do
-    if (p.txt is not null) then
-      set result = case when result is null then p.txt else result concat nl concat p.txt end;
+    if (best_src is null) then
+      set best_src = p.src;
     end if;
-  end for;
-  if (result is not null) then return result; end if;
-
-  for p as
-    select txt from json_table(resp, 'lax $.artifacts[*].parts[*]'
-      columns(txt clob(2G) ccsid 1208 path 'lax $.text')) as jt
-  do
-    if (p.txt is not null) then
-      set result = case when result is null then p.txt else result concat nl concat p.txt end;
-    end if;
-  end for;
-  if (result is not null) then return result; end if;
-
-  -- the status message of a task, which is where an agent asks for more input or explains a failure
-  for p as
-    select txt from json_table(resp, 'lax $.task.status.message.parts[*]'
-      columns(txt clob(2G) ccsid 1208 path 'lax $.text')) as jt
-  do
-    if (p.txt is not null) then
-      set result = case when result is null then p.txt else result concat nl concat p.txt end;
-    end if;
-  end for;
-  if (result is not null) then return result; end if;
-
-  for p as
-    select txt from json_table(resp, 'lax $.status.message.parts[*]'
-      columns(txt clob(2G) ccsid 1208 path 'lax $.text')) as jt
-  do
-    if (p.txt is not null) then
-      set result = case when result is null then p.txt else result concat nl concat p.txt end;
-    end if;
-  end for;
-  if (result is not null) then return result; end if;
-
-  -- a direct message from the agent
-  for p as
-    select txt from json_table(resp, 'lax $.message.parts[*]'
-      columns(txt clob(2G) ccsid 1208 path 'lax $.text')) as jt
-  do
-    if (p.txt is not null) then
-      set result = case when result is null then p.txt else result concat nl concat p.txt end;
+    if (p.src = best_src) then
+      set reply_text = case when reply_text is null then p.txt else reply_text concat nl concat p.txt end;
     end if;
   end for;
 
-  return result;
+  return reply_text;
 end;
 
 -- #### **Function:** `a2a_request`
@@ -321,19 +302,20 @@ begin
   declare response_message clob(2G) ccsid 1208;
   declare response_code int default 500;
   declare api_key varchar(8000) ccsid 1208;
-  declare version varchar(16) ccsid 1208;
+  declare a2a_ver varchar(16) ccsid 1208;
   declare http_options varchar(32400) ccsid 1208;
   declare agent_error varchar(1000) ccsid 1208;
+  declare error_text varchar(1000) ccsid 1208;
 
   set api_key = aisqltkt.a2a_getapikey(api_key_);
-  set version = aisqltkt.a2a_getversion();
+  set a2a_ver = aisqltkt.a2a_getversion();
 
   if (api_key is not null and trim(api_key) <> '') then
     set http_options = json_object(
       'ioTimeout': 2000000,
       'headers': json_object(
         'Content-Type': 'application/json',
-        'A2A-Version': version,
+        'A2A-Version': a2a_ver,
         'Authorization': 'Bearer ' concat api_key
       )
     );
@@ -342,7 +324,7 @@ begin
       'ioTimeout': 2000000,
       'headers': json_object(
         'Content-Type': 'application/json',
-        'A2A-Version': version
+        'A2A-Version': a2a_ver
       )
     );
   end if;
@@ -365,7 +347,8 @@ begin
 
   -- AIP-193 error documents carry the reason in error.message
   set agent_error = json_value(response_message, 'lax $.error.message');
-  signal sqlstate '38002' set message_text = 'A2A agent returned HTTP ' concat response_code
+  set error_text = 'A2A agent returned HTTP ' concat response_code
     concat coalesce(': ' concat agent_error, ' from ' concat url);
+  signal sqlstate '38002' set message_text = error_text;
   return null;
 end;
