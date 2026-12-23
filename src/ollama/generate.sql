@@ -14,6 +14,9 @@
 --
 -- **Return value:**
 -- - The generated reply.
+--
+-- **Note:** the job log records only the first 800 characters of the Ollama response body
+-- (or of its error body). The full generated reply is still returned to the caller.
 
 create or replace function aisqltkt.ollama_generate_v1(prompt varchar(1000) ccsid 1208, model_id varchar(1000) ccsid 1208 default NULL)
   RETURNS clob(2G) ccsid 1208
@@ -39,14 +42,16 @@ begin
                         fullUrl,
                         payload,
                         http_options));
-  call systools.lprintf('r: ' concat response_message);
+  -- lprintf takes varchar(1000) ccsid 37 (the limit is 1000 characters): log only the first 800 characters of the
+  -- body. Use SUBSTRING, not SUBSTR: SUBSTRING counts characters, SUBSTR counts bytes and can cut a UTF-8 character.
+  call systools.lprintf('r: ' concat substring(response_message, 1, 800));
   set response_code = json_value(response_header, '$.HTTP_STATUS_CODE');
    
   if (response_code >= 200 and response_code < 300) then
     return JSON_VALUE(response_message,'$.response' returning CLOB(2G) ccsid 1208);
   end if;
   
-  call systools.lprintf('Ollama generation request returned error: ' concat response_message);
+  call systools.lprintf('Ollama generation request returned error: ' concat substring(response_message, 1, 800));
   signal sqlstate '38002' set message_text = 'Add error has occured. Check the job log.';
   return null;
 end;

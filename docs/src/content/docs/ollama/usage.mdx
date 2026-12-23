@@ -23,6 +23,8 @@ import { Aside, LinkButton } from '@astrojs/starlight/components';
 
 **Return value:**
 - The generated reply.
+
+<Aside type="note">The job log records only the first 800 characters of the Ollama response body (or of its error body), because the logging routine `SYSTOOLS.LPRINTF` accepts at most 1000 characters. The full generated reply is still returned to the caller. If a request fails, the logged error text may be cut off.</Aside>
 ----
 ## Ollama utility functions
 ### procedure: `ollama_setserverforjob`
