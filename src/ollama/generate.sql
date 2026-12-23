@@ -42,15 +42,16 @@ begin
                         fullUrl,
                         payload,
                         http_options));
-  -- lprintf takes varchar(1000): log only the first 800 characters of the body so a long reply does not fail with SQL0302
-  call systools.lprintf('r: ' concat cast(substr(response_message, 1, 800) as varchar(800) ccsid 1208));
+  -- lprintf takes varchar(1000) ccsid 37 (the limit is 1000 characters): log only the first 800 characters of the
+  -- body. Use SUBSTRING, not SUBSTR: SUBSTRING counts characters, SUBSTR counts bytes and can cut a UTF-8 character.
+  call systools.lprintf('r: ' concat substring(response_message, 1, 800));
   set response_code = json_value(response_header, '$.HTTP_STATUS_CODE');
    
   if (response_code >= 200 and response_code < 300) then
     return JSON_VALUE(response_message,'$.response' returning CLOB(2G) ccsid 1208);
   end if;
   
-  call systools.lprintf('Ollama generation request returned error: ' concat cast(substr(response_message, 1, 800) as varchar(800) ccsid 1208));
+  call systools.lprintf('Ollama generation request returned error: ' concat substring(response_message, 1, 800));
   signal sqlstate '38002' set message_text = 'Add error has occured. Check the job log.';
   return null;
 end;
