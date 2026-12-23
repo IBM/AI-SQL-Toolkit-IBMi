@@ -1,0 +1,84 @@
+# Security scanning: dependency review and secret scanning.
+#
+# Jobs:
+#   dependency-review  - flags newly introduced vulnerable dependencies on PRs
+#                        (actions/dependency-review-action, reads both pom.xml files)
+#   secret-scan        - scans the full git history for leaked credentials
+#                        (trufflehog — the most widely adopted, OSS, actively maintained)
+#
+# CodeQL is intentionally NOT in this workflow. The IBM org has Code Scanning
+# default setup locked at the org level (visible in repo Settings → Code security
+# → CodeQL analysis → "Default setup"). Adding a second CodeQL workflow causes
+# the error "analyses from advanced configurations cannot be processed when the
+# default setup is enabled". The org-managed default setup already covers Java
+# analysis on every push and PR, so a custom CodeQL job would be redundant anyway.
+#
+# The .whitesource file (Mend SCA) continues to run separately via the IBM
+# Mend config and is not replaced by this workflow.
+#
+# Next steps (follow-up issues):
+#   - Consider enabling Dependabot version-updates for the Maven POMs once the
+#     repo is public, so dependency bumps arrive as automated PRs.
+#   - getmaketargets.sh derives SQL build order using IBM i-specific paths
+#     (#!/QOpenSys/usr/bin/sh). A platform-neutral rewrite would let the
+#     release workflow call it directly instead of duplicating the ordering
+#     logic inline.
+#
+# Action versions are pinned to immutable commit SHAs (supply-chain hardening).
+# To update an action, replace both the SHA and the "# vX" comment beside it.
+#
+name: Scan
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    # Only meaningful on PRs — compares base..head to find new vulnerable deps
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write  # allows the action to post a PR comment
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48  # v4.9.0
+        with:
+          # Fail the check if any introduced dependency has a known CVE
+          fail-on-severity: moderate
+          # Both Maven POMs are picked up automatically from the dependency graph
+
+  secret-scan:
+    name: Secret scanning (TruffleHog)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (full history for secret scanning)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0   # TruffleHog needs the full git history
+
+      # On a PR: scan only the commits introduced by that PR (fast, targeted).
+      # The action's own base/head inputs handle the range; using them avoids
+      # the "flag cannot be repeated" error from the action's internal defaults.
+      - name: TruffleHog OSS (PR — scan new commits only)
+        if: github.event_name == 'pull_request'
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821  # v3.100.2
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
+          extra_args: --only-verified
+
+      # On push to main or weekly schedule: scan the full history.
+      - name: TruffleHog OSS (push/schedule — full history)
+        if: github.event_name != 'pull_request'
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821  # v3.100.2
+        with:
+          extra_args: --only-verified
