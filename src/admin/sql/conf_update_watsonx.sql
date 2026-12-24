@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_UPDATE_WATSONX Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_UPDATE_WATSONX Procedure
 -- ============================================================================
 -- Purpose: Update WatsonX AI configuration for a specific user in the
 --          AISQLTKT.CONF table. Modifies region, API version, API key,
 --          and project ID settings.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_update_watsonx.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_update_watsonx.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

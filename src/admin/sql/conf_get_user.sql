@@ -1,12 +1,12 @@
 -- ============================================================================
--- DBSDK Configuration Administration - CONF_GET_USER Procedure
+-- AI-SQL-Toolkit-IBMi Configuration Administration - CONF_GET_USER Procedure
 -- ============================================================================
 -- Purpose: Retrieve complete configuration for a specific user from the
 --          AISQLTKT.CONF table. Returns all configuration fields for the
 --          specified user profile.
 --
 -- Compilation:
---   RUNSQLSTM SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/sql/conf_get_user.sql') +
+--   RUNSQLSTM SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/sql/conf_get_user.sql') +
 --             COMMIT(*NONE) +
 --             ERRLVL(21)
 --

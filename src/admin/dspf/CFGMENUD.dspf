@@ -1,12 +1,12 @@
      A*=====================================================================
-     A* DBSDK Configuration Administration - Main Menu Display File
+     A* AI-SQL-Toolkit-IBMi Configuration Administration - Main Menu Display File
      A*=====================================================================
-     A* Purpose: Main menu screen for DBSDK configuration administration
+     A* Purpose: Main menu screen for AI-SQL-Toolkit-IBMi configuration administration
      A*          Provides navigation to all configuration areas
      A*
      A* Compilation:
      A*   CRTSRCPF FILE(QTEMP/QDDSSRC) RCDLEN(112)
-     A*   CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGMENUD.dspf') +
+     A*   CPYFRMSTMF FROMSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/dspf/CFGMENUD.dspf') +
      A*              TOMBR('/QSYS.LIB/QTEMP.LIB/QDDSSRC.FILE/CFGMENUD.MBR') +
      A*              MBROPT(*REPLACE)
      A*   CRTDSPF FILE(AISQLTKT/CFGMENUD) SRCFILE(QTEMP/QDDSSRC) SRCMBR(CFGMENUD)
@@ -23,7 +23,7 @@
      A*=====================================================================
      A* Screen Title and Header
      A*=====================================================================
-     A                                  1  2'DBSDK Configuration Administra-
+     A                                  1  2'AISQLTKT Configuration Administra-
      A                                      tion'
      A                                      DSPATR(HI)
      A                                  1 70TIME

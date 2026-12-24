@@ -1,11 +1,11 @@
      A*=====================================================================
-     A* DBSDK Configuration Administration - Ollama Configuration Display
+     A* AI-SQL-Toolkit-IBMi Configuration Administration - Ollama Configuration Display
      A*=====================================================================
      A* Purpose: Ollama configuration screen for editing user settings
      A*
      A* Compilation:
      A*   CRTSRCPF FILE(QTEMP/QDDSSRC) RCDLEN(112)
-     A*   CPYFRMSTMF FROMSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/dspf/CFGOLLAMD.dspf') +
+     A*   CPYFRMSTMF FROMSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/dspf/CFGOLLAMD.dspf') +
      A*              TOMBR('/QSYS.LIB/QTEMP.LIB/QDDSSRC.FILE/CFGOLLAMD.MBR') +
      A*              MBROPT(*REPLACE)
      A*   CRTDSPF FILE(AISQLTKT/CFGOLLAMD) SRCFILE(QTEMP/QDDSSRC) SRCMBR(CFGOLLAMD)
@@ -23,7 +23,7 @@
      A*=====================================================================
      A* Screen Title and Header
      A*=====================================================================
-     A                                  1  2'DBSDK Configuration Administra-
+     A                                  1  2'AISQLTKT Configuration Administra-
      A                                      tion'
      A                                      DSPATR(HI)
      A                                  1 70TIME

@@ -1,17 +1,16 @@
 **FREE
 //==============================================================================
-// DBSDK Configuration Administration - OpenAI Compatible Configuration Program
+// AI-SQL-Toolkit-IBMi Configuration Administration - OpenAI Compatible Configuration Program
 //==============================================================================
 // Purpose: OpenAI Compatible configuration screen for editing user settings
 //
 // Compilation:
-//   CRTBNDRPG PGM(AISQLTKT/CFGOPENAI) +
-//             SRCSTMF('/home/jwoehr/work/AI/AI-SQL-Toolkit/AI-SDK-Db2-IBMi/src/admin/rpgle/CFGOPENAI.rpgle') +
-//             DFTACTGRP(*NO) +
-//             ACTGRP(*NEW) +
-//             DBGVIEW(*SOURCE) +
-//             OPTION(*EVENTF) +
-//             USRPRF(*OWNER)
+//   CRTSQLRPGI OBJ(AISQLTKT/CFGOPENAI) +
+//              SRCSTMF('/path/to/AI-SQL-Toolkit-IBMi/src/admin/rpgle/CFGOPENAI.rpgle') +
+//              COMMIT(*NONE) +
+//              DBGVIEW(*SOURCE) +
+//              COMPILEOPT('DFTACTGRP(*NO) ACTGRP(*NEW) TGTCCSID(*JOB)') +
+//              USRPRF(*OWNER)
 //
 // Author: AI-SDK-Db2-IBMi Project
 // Date: 2026-03-22
